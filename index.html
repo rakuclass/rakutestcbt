@@ -83,13 +83,13 @@
     }
     @media print {
       @page {
-        size: A4 portrait;
+        size: A4 landscape;
         margin: 0;
       }
       body, html, #appScrollViewport {
-        width: 210mm !important;
-        height: 297mm !important;
-        min-height: 297mm !important;
+        width: 297mm !important;
+        height: 210mm !important;
+        min-height: 210mm !important;
         margin: 0 !important;
         padding: 0 !important;
         overflow: hidden !important;
@@ -103,19 +103,19 @@
       #viewResult {
         padding: 0 !important;
         margin: 0 !important;
-        width: 210mm !important;
-        max-width: 210mm !important;
+        width: 297mm !important;
+        max-width: 297mm !important;
       }
       #jftCertificateCard, #jlptResultCard {
-        width: 210mm !important;
-        min-height: 297mm !important;
-        height: 297mm !important;
-        max-width: 210mm !important;
+        width: 297mm !important;
+        min-height: 210mm !important;
+        height: 210mm !important;
+        max-width: 297mm !important;
         box-shadow: none !important;
         border: none !important;
         border-radius: 0 !important;
         margin: 0 !important;
-        padding: 14mm 15mm !important;
+        padding: 12mm 16mm !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
@@ -2762,7 +2762,7 @@
       }
 
       // Gunakan jendela cetak terpisah agar aman di dalam iframe (Google Apps Script / Preview)
-      const printWin = window.open('', '_blank', 'width=900,height=1100');
+      const printWin = window.open('', '_blank', 'width=1120,height=800');
       if (!printWin) {
         // Fallback jika pop-up diblokir browser
         showAppToast('Membuka dialog cetak browser...', 'INFO');
@@ -2788,7 +2788,7 @@
           <script src="https://cdn.tailwindcss.com"><\/script>
           <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
           <style>
-            @page { size: A4 portrait; margin: 10mm; }
+            @page { size: A4 landscape; margin: 8mm; }
             * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body {
               margin: 0;
@@ -2802,12 +2802,19 @@
             }
             .print-sheet {
               width: 100%;
-              max-width: 190mm;
+              max-width: 281mm;
               margin: 0 auto;
             }
             .print-sheet > div {
+              width: 100% !important;
+              min-height: 194mm !important;
               box-shadow: none !important;
               border: 1px solid #cbd5e1 !important;
+              border-radius: 16px !important;
+              padding: 10mm 14mm !important;
+              display: flex !important;
+              flex-direction: column !important;
+              justify-content: space-between !important;
             }
           </style>
         </head>
@@ -4013,6 +4020,16 @@
       const container = document.getElementById(containerId);
       if (!container) return;
 
+      const parseDurationToSeconds = (durStr) => {
+        if (!durStr) return 999999;
+        const mMatch = String(durStr).match(/(\d+)\s*m/i);
+        const sMatch = String(durStr).match(/(\d+)\s*s/i);
+        const mins = mMatch ? parseInt(mMatch[1], 10) : 0;
+        const secs = sMatch ? parseInt(sMatch[1], 10) : 0;
+        const total = mins * 60 + secs;
+        return total > 0 ? total : 999999;
+      };
+
       const latestByNis = new Map();
       (filteredResults || []).forEach(r => {
         const key = String(r.nis);
@@ -4049,9 +4066,11 @@
         const res = latestByNis.get(String(st.nis));
         let score = 0;
         let hasScore = false;
+        let durationSec = 999999;
         let sessionScores = [];
         if (res) {
           hasScore = true;
+          durationSec = parseDurationToSeconds(res.durationStr);
           if (isAllSessionsMode) {
             const breakdown = res.sectionBreakdown || [];
             if (breakdown.length > 0) {
@@ -4080,6 +4099,7 @@
           absenNo: Number(st.absenNo) || 999,
           name: st.name || 'Siswa',
           score,
+          durationSec,
           hasScore,
           sessionScores
         };
@@ -4090,10 +4110,28 @@
         return;
       }
 
+      // Hitung ranking: skor tertinggi lebih unggul; jika skor sama, waktu pengerjaan lebih cepat lebih unggul
+      const rankedCopy = items.slice().sort((a, b) => {
+        if (a.hasScore !== b.hasScore) return a.hasScore ? -1 : 1;
+        if (b.score !== a.score) return b.score - a.score;
+        if (a.durationSec !== b.durationSec) return a.durationSec - b.durationSec;
+        return a.absenNo - b.absenNo;
+      });
+      rankedCopy.forEach((it, idx) => {
+        it.rankNo = it.hasScore ? (idx + 1) : '-';
+      });
+
       items.sort((a, b) => {
-        if (sortMode === 'SCORE_ASC') return a.score - b.score || a.absenNo - b.absenNo;
+        if (sortMode === 'SCORE_ASC') {
+          if (a.hasScore !== b.hasScore) return a.hasScore ? -1 : 1;
+          if (a.score !== b.score) return a.score - b.score;
+          return b.durationSec - a.durationSec || a.absenNo - b.absenNo;
+        }
         if (sortMode === 'ABSEN_ASC') return a.absenNo - b.absenNo || String(a.name).localeCompare(String(b.name), 'id');
-        return b.score - a.score || a.absenNo - b.absenNo;
+        if (a.hasScore !== b.hasScore) return a.hasScore ? -1 : 1;
+        if (b.score !== a.score) return b.score - a.score;
+        if (a.durationSec !== b.durationSec) return a.durationSec - b.durationSec;
+        return a.absenNo - b.absenNo;
       });
 
       if (isAllSessionsMode && allSessionDefs.length > 0) {
@@ -4114,8 +4152,8 @@
             ${items.map(it => `
               <div class="p-2 rounded-xl bg-white border border-slate-200 space-y-1 text-[11px]">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="truncate font-extrabold text-slate-800" title="#${it.absenNo} ${escapeHtml(it.name)}">
-                    #${it.absenNo === 999 ? '-' : it.absenNo} ${escapeHtml(it.name)}
+                  <span class="truncate font-extrabold text-slate-800" title="Rank #${it.rankNo} ${escapeHtml(it.name)}">
+                    #${it.rankNo} ${escapeHtml(it.name)}
                   </span>
                   <span class="font-mono font-black ${it.hasScore ? 'text-slate-900' : 'text-slate-400'}">
                     ${it.hasScore ? `Rata-rata: ${it.score}%` : '-'}
@@ -4147,8 +4185,8 @@
             const pct = Math.max(0, Math.min(100, Math.round((it.score / maxVal) * 100)));
             return `
               <div class="flex items-center gap-2 text-[11px]">
-                <span class="w-28 sm:w-36 truncate font-bold text-slate-800" title="#${it.absenNo} ${escapeHtml(it.name)}">
-                  #${it.absenNo === 999 ? '-' : it.absenNo} ${escapeHtml(it.name)}
+                <span class="w-28 sm:w-36 truncate font-bold text-slate-800" title="Rank #${it.rankNo} ${escapeHtml(it.name)}">
+                  #${it.rankNo} ${escapeHtml(it.name)}
                 </span>
                 <div class="flex-1 h-4 rounded-full bg-slate-200 overflow-hidden">
                   <div style="width:${it.hasScore ? pct : 0}%" class="h-full rounded-full ${it.hasScore ? 'bg-emerald-600' : 'bg-slate-300'} transition-all duration-300"></div>
@@ -4271,24 +4309,26 @@
       const shuffleOpt = Boolean(appRules.shuffleOptionsByPath && appRules.shuffleOptionsByPath[path]);
 
       const origSectionCounter = {};
-      const preparedQuestions = pool.map(orig => {
+      const preparedQuestions = pool.map((orig, globalIdx) => {
         const qCopy = JSON.parse(JSON.stringify(orig));
         const secKey = path === 'KANJI' ? 'kanji_yomi_imi' : normalizeSectionId(qCopy.section);
         origSectionCounter[secKey] = (origSectionCounter[secKey] || 0) + 1;
         qCopy._origSecNum = origSectionCounter[secKey];
-        qCopy._origOptions = Array.isArray(orig.options) ? orig.options.slice() : [];
-        qCopy._origCorrect = String(orig.correct || '1');
+        // Kunci unik runtime agar duplikasi ID soal dari CSV tidak pernah saling menimpa jawaban siswa
+        qCopy._runtimeKey = `rk_${globalIdx}_${String(orig.id || 'q').trim()}`;
+        qCopy._origOptions = Array.isArray(orig.options) ? orig.options.map(o => String(o == null ? '' : o).trim()) : [];
+        qCopy._origCorrect = String(orig.correct || '1').trim();
         if (qCopy.path === 'KANJI') {
-          qCopy._origReadingOptions = Array.isArray(orig.readingOptions) ? orig.readingOptions.slice() : qCopy._origOptions.slice();
-          qCopy._origReadingCorrect = String(orig.readingCorrect || orig.correct || '1');
-          qCopy._origMeaningOptions = Array.isArray(orig.meaningOptions) ? orig.meaningOptions.slice() : [];
-          qCopy._origMeaningCorrect = String(orig.meaningCorrect || '1');
+          qCopy._origReadingOptions = Array.isArray(orig.readingOptions) ? orig.readingOptions.map(o => String(o == null ? '' : o).trim()) : qCopy._origOptions.slice();
+          qCopy._origReadingCorrect = String(orig.readingCorrect || orig.correct || '1').trim();
+          qCopy._origMeaningOptions = Array.isArray(orig.meaningOptions) ? orig.meaningOptions.map(o => String(o == null ? '' : o).trim()) : [];
+          qCopy._origMeaningCorrect = String(orig.meaningCorrect || '1').trim();
         }
 
         if (shuffleOpt) {
           if (qCopy.path === 'KANJI') {
             if (Array.isArray(qCopy.readingOptions) && qCopy.readingOptions.length === 4) {
-              const rCorrIdx = parseInt(String(qCopy.readingCorrect || qCopy.correct || '1'), 10) - 1;
+              const rCorrIdx = parseInt(String(qCopy.readingCorrect || qCopy.correct || '1').trim(), 10) - 1;
               const rShuffled = shuffleArrayCopy(qCopy.readingOptions.map((text, idx) => ({
                 text,
                 origIdx: idx + 1,
@@ -4302,7 +4342,7 @@
               qCopy.correct = qCopy.readingCorrect;
             }
             if (Array.isArray(qCopy.meaningOptions) && qCopy.meaningOptions.length === 4) {
-              const mCorrIdx = parseInt(String(qCopy.meaningCorrect || '1'), 10) - 1;
+              const mCorrIdx = parseInt(String(qCopy.meaningCorrect || '1').trim(), 10) - 1;
               const mShuffled = shuffleArrayCopy(qCopy.meaningOptions.map((text, idx) => ({
                 text,
                 origIdx: idx + 1,
@@ -4314,7 +4354,7 @@
               qCopy.meaningCorrect = String(newMIdx >= 0 ? newMIdx + 1 : 1);
             }
           } else if (!isSusunKalimatQuestion(qCopy) && Array.isArray(qCopy.options) && qCopy.options.length === 4) {
-            const correctIdx = parseInt(String(qCopy.correct || '1'), 10) - 1;
+            const correctIdx = parseInt(String(qCopy.correct || '1').trim(), 10) - 1;
             const indexed = qCopy.options.map((text, idx) => ({
               text,
               origIdx: idx + 1,
@@ -4344,16 +4384,15 @@
         });
         if (secQuestions.length === 0) return;
 
-        // Kelompokkan berdasarkan pairId agar 1 wacana/audio untuk 2 soal tetap berurutan
         const groups = [];
         const pairGroupMap = new Map();
         secQuestions.forEach(q => {
           const pId = sanitizePairIdValue(q.pairId);
           if (pId) {
             if (!pairGroupMap.has(pId)) {
-              const g = { pairId: pId, questions: [] };
-              pairGroupMap.set(pId, g);
-              groups.push(g);
+              const newGroup = { pairId: pId, questions: [] };
+              pairGroupMap.set(pId, newGroup);
+              groups.push(newGroup);
             }
             pairGroupMap.get(pId).questions.push(q);
           } else {
@@ -4461,16 +4500,21 @@
       if (floatT) floatT.textContent = formatted;
     }
 
+    function getAnswerStorageKey(q) {
+      if (!q) return '';
+      return q._runtimeKey || q.id;
+    }
+
     function isQuestionAnswered(q) {
       if (!activeExam || !q) return false;
-      const ans = activeExam.answers[q.id];
+      const ans = activeExam.answers[getAnswerStorageKey(q)];
       if (q.path === 'KANJI') {
-        return Boolean(ans && ans.reading && ans.meaning);
+        return Boolean(ans && String(ans.reading || '').trim() && String(ans.meaning || '').trim());
       }
       if (isSusunKalimatQuestion(q)) {
         return Array.isArray(ans) && ans.length === 4;
       }
-      return Boolean(ans);
+      return Boolean(ans && String(ans).trim());
     }
 
     function renderCurrentExamSlide() {
@@ -4745,7 +4789,8 @@
         : '';
 
       if (q.path === 'KANJI') {
-        const curAns = activeExam.answers[q.id] || {};
+        const aKey = getAnswerStorageKey(q);
+        const curAns = activeExam.answers[aKey] || {};
         const rOpts = q.readingOptions || q.options || [];
         const mOpts = q.meaningOptions || [];
         return `
@@ -4765,7 +4810,7 @@
                   const val = String(i + 1);
                   const selected = curAns.reading === val;
                   return `
-                    <button type="button" onclick="selectKanjiPartAnswer('${escapeHtml(q.id)}', 'reading', '${val}')"
+                    <button type="button" onclick="selectKanjiPartAnswer('${escapeHtml(aKey)}', 'reading', '${val}')"
                       class="w-full text-left px-3.5 py-2.5 rounded-xl border text-sm jp-font transition flex items-center gap-2.5 cursor-pointer ${selected ? 'bg-emerald-700 text-white border-emerald-800 font-bold shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'}">
                       <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-sans font-extrabold ${selected ? 'bg-white text-emerald-800' : 'bg-slate-100 text-slate-700'}">${val}</span>
                       <span>${renderRubyForDisplay(opt)}</span>
@@ -4779,7 +4824,7 @@
                   const val = String(i + 1);
                   const selected = curAns.meaning === val;
                   return `
-                    <button type="button" onclick="selectKanjiPartAnswer('${escapeHtml(q.id)}', 'meaning', '${val}')"
+                    <button type="button" onclick="selectKanjiPartAnswer('${escapeHtml(aKey)}', 'meaning', '${val}')"
                       class="w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition flex items-center gap-2.5 cursor-pointer ${selected ? 'bg-indigo-700 text-white border-indigo-800 font-bold shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'}">
                       <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${selected ? 'bg-white text-indigo-800' : 'bg-slate-100 text-slate-700'}">${val}</span>
                       <span>${escapeHtml(opt)}</span>
@@ -4793,12 +4838,13 @@
       }
 
       if (isSusunKalimatQuestion(q)) {
-        const chosenOrder = Array.isArray(activeExam.answers[q.id]) ? activeExam.answers[q.id] : [];
+        const aKey = getAnswerStorageKey(q);
+        const chosenOrder = Array.isArray(activeExam.answers[aKey]) ? activeExam.answers[aKey] : [];
         return `
           <div class="${isGrouped ? 'p-4 rounded-xl bg-slate-50 border border-slate-200' : ''} space-y-3.5">
             <div class="flex items-center justify-between gap-2">
               <span class="px-2.5 py-0.5 rounded-lg bg-sky-700 text-white text-xs font-extrabold">No. ${q._secNum}</span>
-              <button type="button" onclick="resetSusunKalimatAnswer('${escapeHtml(q.id)}')" class="px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold cursor-pointer">
+              <button type="button" onclick="resetSusunKalimatAnswer('${escapeHtml(aKey)}')" class="px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold cursor-pointer">
                 ↺ Ulangi Susunan
               </button>
             </div>
@@ -4822,7 +4868,7 @@
                 const optNum = String(i + 1);
                 const alreadyPicked = chosenOrder.includes(optNum);
                 return `
-                  <button type="button" ${alreadyPicked ? 'disabled' : ''} onclick="pickSusunKalimatPiece('${escapeHtml(q.id)}', '${optNum}')"
+                  <button type="button" ${alreadyPicked ? 'disabled' : ''} onclick="pickSusunKalimatPiece('${escapeHtml(aKey)}', '${optNum}')"
                     class="px-3.5 py-2.5 rounded-xl border text-left text-sm jp-font flex items-center gap-2.5 transition ${alreadyPicked ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white hover:bg-sky-50 text-slate-900 border-slate-300 cursor-pointer'}">
                     <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 text-xs font-sans font-extrabold flex items-center justify-center">${optNum}</span>
                     <span>${renderRubyForDisplay(opt)}</span>
@@ -4834,7 +4880,8 @@
         `;
       }
 
-      const selectedVal = activeExam.answers[q.id] || '';
+      const aKey = getAnswerStorageKey(q);
+      const selectedVal = activeExam.answers[aKey] || '';
       return `
         <div class="${isGrouped ? 'p-4 rounded-xl bg-slate-50 border border-slate-200' : ''} space-y-3">
           ${isGrouped ? `<div><span class="px-2.5 py-0.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold">No. ${q._secNum}</span></div>` : ''}
@@ -4845,7 +4892,7 @@
               const val = String(i + 1);
               const isSelected = String(selectedVal) === val;
               return `
-                <button type="button" onclick="selectSingleChoiceAnswer('${escapeHtml(q.id)}', '${val}')"
+                <button type="button" onclick="selectSingleChoiceAnswer('${escapeHtml(aKey)}', '${val}')"
                   class="w-full text-left px-4 py-3 rounded-xl border text-sm sm:text-base jp-font transition flex items-center gap-3 cursor-pointer ${isSelected ? 'bg-emerald-700 text-white border-emerald-800 font-bold shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'}">
                   <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-sans font-extrabold shrink-0 ${isSelected ? 'bg-white text-emerald-800' : 'bg-slate-100 text-slate-700'}">${val}</span>
                   <span class="leading-snug">${renderRubyForDisplay(opt)}</span>
@@ -5100,14 +5147,14 @@
         }
 
         slide.questions.forEach(q => {
-          const ans = activeExam.answers[q.id];
+          const ans = activeExam.answers[getAnswerStorageKey(q)];
           if (q.path === 'KANJI') {
             const rOpts = q.readingOptions || q.options || [];
             const mOpts = q.meaningOptions || [];
-            const rCorr = String(q.readingCorrect || q.correct || '1');
-            const mCorr = String(q.meaningCorrect || '1');
-            const userR = ans && ans.reading ? String(ans.reading) : '';
-            const userM = ans && ans.meaning ? String(ans.meaning) : '';
+            const rCorr = String(q.readingCorrect || q.correct || '1').trim();
+            const mCorr = String(q.meaningCorrect || '1').trim();
+            const userR = ans && ans.reading ? String(ans.reading).trim() : '';
+            const userM = ans && ans.meaning ? String(ans.meaning).trim() : '';
             const rOk = userR === rCorr;
             const mOk = userM === mCorr;
 
@@ -5183,14 +5230,14 @@
               explanation: q.explanation || ''
             });
           } else {
-            const userVal = ans ? String(ans) : '';
-            const corrVal = String(q.correct || '1');
+            const userVal = ans ? String(ans).trim() : '';
+            const corrVal = String(q.correct || '1').trim();
             const isOk = userVal === corrVal;
 
             const origOpts = q._origOptions || q.options || [];
-            const origCorrVal = q._origCorrect || corrVal;
+            const origCorrVal = String(q._origCorrect || corrVal).trim();
             const origUserVal = userVal && Array.isArray(q._optionOrigMap)
-              ? String(q._optionOrigMap[Number(userVal) - 1] || userVal)
+              ? String(q._optionOrigMap[Number(userVal) - 1] || userVal).trim()
               : userVal;
 
             totalUnits += 1;
@@ -5297,14 +5344,14 @@
     function updateResultSyncStatusIndicator(rec) {
       const badge = document.getElementById('resultServerSyncBadge');
       const retryBtn = document.getElementById('resultManualSyncBtn');
-      if (!canSyncToServer()) {
+      if (!canSyncToServer() || (rec && rec.id === 'preview_cert')) {
         badge?.classList.add('hidden');
         retryBtn?.classList.add('hidden');
         return;
       }
       if (rec && rec.syncedToServer) {
         badge?.classList.remove('hidden');
-        retryBtn?.classList.add('hidden');
+        retryBtn?.classList.remove('hidden');
       } else {
         badge?.classList.add('hidden');
         retryBtn?.classList.remove('hidden');
@@ -6078,8 +6125,11 @@
         const secHeadersHtml = sessionCols.map(c => `<th class="py-2.5 px-2.5 text-center whitespace-nowrap">${escapeHtml(c.label)}</th>`).join('');
         thead.innerHTML = `
           <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+            <th class="py-2.5 px-2.5 text-center whitespace-nowrap">Rank</th>
             <th class="py-2.5 px-3">Waktu & Durasi</th>
-            <th class="py-2.5 px-3">Absen / NIS / Nama</th>
+            <th class="py-2.5 px-2.5 text-center whitespace-nowrap">Absen</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">NIS</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">Nama</th>
             <th class="py-2.5 px-3">Kelas</th>
             <th class="py-2.5 px-3">Jalur / Kode</th>
             ${secHeadersHtml}
@@ -6090,6 +6140,25 @@
         `;
       }
 
+      const parseResultDurSec = (durStr) => {
+        if (!durStr) return 999999;
+        const mMatch = String(durStr).match(/(\d+)\s*m/i);
+        const sMatch = String(durStr).match(/(\d+)\s*s/i);
+        const total = (mMatch ? parseInt(mMatch[1], 10) : 0) * 60 + (sMatch ? parseInt(sMatch[1], 10) : 0);
+        return total > 0 ? total : 999999;
+      };
+
+      const rankByResultId = new Map();
+      filtered.slice().sort((a, b) => {
+        const sDiff = (Number(b.totalScore) || 0) - (Number(a.totalScore) || 0);
+        if (sDiff !== 0) return sDiff;
+        const dDiff = parseResultDurSec(a.durationStr) - parseResultDurSec(b.durationStr);
+        if (dDiff !== 0) return dDiff;
+        return (Number(a.absenNo) || 999) - (Number(b.absenNo) || 999);
+      }).forEach((r, idx) => {
+        rankByResultId.set(String(r.id), idx + 1);
+      });
+
       const sorted = filtered.slice().sort((a, b) => {
         if (sortOrder === 'DATE_ASC') return String(a.date || '').localeCompare(String(b.date || ''));
         if (sortOrder === 'ABSEN_ASC') {
@@ -6099,7 +6168,11 @@
           }
           return (Number(a.absenNo) || 999) - (Number(b.absenNo) || 999) || String(a.studentName || '').localeCompare(String(b.studentName || ''), 'id');
         }
-        if (sortOrder === 'SCORE_DESC') return (Number(b.totalScore) || 0) - (Number(a.totalScore) || 0);
+        if (sortOrder === 'SCORE_DESC') {
+          const sDiff = (Number(b.totalScore) || 0) - (Number(a.totalScore) || 0);
+          if (sDiff !== 0) return sDiff;
+          return parseResultDurSec(a.durationStr) - parseResultDurSec(b.durationStr);
+        }
         if (sortOrder === 'SCORE_ASC') return (Number(a.totalScore) || 0) - (Number(b.totalScore) || 0);
         return String(b.date || '').localeCompare(String(a.date || ''));
       });
@@ -6132,17 +6205,18 @@
         const dupBadge = isDuplicate
           ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold">⚠️ Ganda (${attemptCountByNis[nisKey]}x)</span>`
           : '';
+        const rankNo = rankByResultId.get(String(r.id)) || '-';
 
         rowsHtml.push(`
           <tr class="hover:bg-slate-50 ${isDuplicate ? 'bg-amber-50/40' : ''}">
+            <td class="py-2.5 px-2.5 text-center font-mono font-black text-indigo-900 whitespace-nowrap">#${rankNo}</td>
             <td class="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">
               <div class="font-bold text-slate-800">${escapeHtml(r.date || '-')}</div>
               <div class="text-slate-500">${escapeHtml(r.durationStr || '-')}</div>
             </td>
-            <td class="py-2.5 px-3">
-              <div class="font-extrabold text-slate-900">#${escapeHtml(r.absenNo || '-')} ${escapeHtml(r.studentName)}${dupBadge}</div>
-              <div class="font-mono text-[10px] text-slate-500">${escapeHtml(r.nis)}</div>
-            </td>
+            <td class="py-2.5 px-2.5 text-center font-mono font-bold text-slate-700 whitespace-nowrap">${escapeHtml(r.absenNo || '-')}</td>
+            <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(r.nis)}</td>
+            <td class="py-2.5 px-3 font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(r.studentName)}${dupBadge}</td>
             <td class="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(r.className)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">
               <div class="font-bold text-indigo-900">${escapeHtml(r.path)}</div>
@@ -6174,11 +6248,11 @@
         missingStudents.forEach(st => {
           rowsHtml.push(`
             <tr class="bg-slate-50/70 text-slate-500">
+              <td class="py-2.5 px-2.5 text-center font-mono text-slate-400">-</td>
               <td class="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">-</td>
-              <td class="py-2.5 px-3">
-                <div class="font-bold text-slate-700">#${escapeHtml(st.absenNo || '-')} ${escapeHtml(st.name)}</div>
-                <div class="font-mono text-[10px] text-slate-400">${escapeHtml(st.nis)}</div>
-              </td>
+              <td class="py-2.5 px-2.5 text-center font-mono whitespace-nowrap">${escapeHtml(st.absenNo || '-')}</td>
+              <td class="py-2.5 px-3 font-mono text-[11px] text-slate-400 whitespace-nowrap">${escapeHtml(st.nis)}</td>
+              <td class="py-2.5 px-3 font-bold text-slate-700 whitespace-nowrap">${escapeHtml(st.name)}</td>
               <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${escapeHtml(st.className)}</td>
               <td class="py-2.5 px-3 whitespace-nowrap text-[11px] italic">Belum ada data</td>
               ${emptySecCells}
@@ -6199,7 +6273,7 @@
       }
 
       if (rowsHtml.length === 0) {
-        const totalCols = 7 + sessionCols.length;
+        const totalCols = 10 + sessionCols.length;
         tbody.innerHTML = `<tr><td colspan="${totalCols}" class="py-6 text-center text-slate-400">Belum ada data hasil ujian yang sesuai dengan filter.</td></tr>`;
         return;
       }
