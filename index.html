@@ -135,28 +135,13 @@
   <!-- Notifikasi Toast Non-Blocking -->
   <div id="appToastBanner" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-[80] hidden max-w-md w-[92%] px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-2xl border border-slate-700 text-center transition-all duration-200 no-print"></div>
 
-  <!-- Gelembung Waktu Mengambang Saat Layar Digeser -->
-  <div id="floatingTimerBubble" class="fixed top-2.5 left-1/2 -translate-x-1/2 z-[60] hidden opacity-0 pointer-events-none transition-all duration-200 no-print">
-    <div class="flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-900/95 text-white shadow-2xl border border-emerald-400/50 backdrop-blur-md text-xs font-mono">
-      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span class="text-[10px] font-sans uppercase tracking-wider text-slate-300">Sisa Waktu</span>
-      <span id="floatingTimerText" class="font-extrabold text-amber-300 text-sm">60:00</span>
-      <span class="text-slate-600">|</span>
-      <span id="floatingProgressText" class="font-sans font-bold text-emerald-200">Soal 1 / 50</span>
-    </div>
-  </div>
-
-  <!-- Overlay Anti-Curang Pindah Tab -->
-  <div id="cheatFreezeOverlay" class="fixed inset-0 z-[70] hidden bg-rose-950/95 text-white flex-col items-center justify-center p-6 text-center backdrop-blur-sm">
-    <div class="max-w-md w-full bg-rose-900/80 border border-rose-500/50 rounded-2xl p-6 shadow-2xl space-y-4">
-      <div class="w-14 h-14 rounded-2xl bg-rose-600 mx-auto flex items-center justify-center text-2xl font-extrabold">⚠️</div>
-      <h2 class="text-xl font-bold text-white">Peringatan Pelanggaran Ujian!</h2>
-      <p class="text-sm text-rose-100 leading-relaxed">
-        Sistem mendeteksi Anda berpindah tab atau keluar dari layar ujian. Layar ditahan selama <strong id="freezeCountdownText" class="text-amber-300 text-base">5</strong> detik dan skor akhir akan dikurangi penalti otomatis.
-      </p>
-      <div class="bg-rose-950/80 rounded-xl p-3 border border-rose-700/60">
-        <div class="text-xs text-rose-300">Total Pelanggaran Tercatat</div>
-        <div id="freezeViolationCount" class="text-2xl font-extrabold text-amber-300 mt-0.5">1x</div>
+  <!-- Overlay Loading Sinkronisasi Server -->
+  <div id="serverLoadingOverlay" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print" style="display: none;">
+    <div class="bg-white rounded-2xl px-6 py-5 shadow-2xl border border-slate-200 flex flex-col items-center gap-3 max-w-xs w-full text-center">
+      <div class="w-10 h-10 rounded-full border-4 border-emerald-200 border-t-emerald-700 animate-spin"></div>
+      <div class="space-y-0.5">
+        <div id="serverLoadingTitle" class="text-sm font-extrabold text-slate-900">Menghubungkan ke Server...</div>
+        <div id="serverLoadingSub" class="text-[11px] text-slate-500">Mohon tunggu, jangan tutup halaman ini.</div>
       </div>
     </div>
   </div>
@@ -338,6 +323,67 @@
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="closeDeleteExamResultModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Batal</button>
         <button type="button" onclick="confirmDeleteExamResult()" class="flex-1 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold cursor-pointer">🗑️ Ya, Hapus Permanen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Daftar & Hapus Soal Duplikat (Sensei) -->
+  <div id="duplicateQuestionsModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-amber-300 overflow-hidden">
+      <div class="px-5 py-4 bg-amber-600 text-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold">🔍 Daftar Soal Duplikat di Bank Soal</h3>
+          <p id="duplicateModalSubtitle" class="text-xs text-amber-100 mt-0.5">-</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="deleteAllDuplicateQuestionsKeepFirst()" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold cursor-pointer">
+            ⚡ Hapus Semua Duplikat (Sisakan 1)
+          </button>
+          <button type="button" onclick="closeDuplicateQuestionsModal()" class="px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold cursor-pointer">✕ Tutup</button>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center gap-2 text-xs shrink-0">
+        <span class="font-extrabold text-amber-950">Filter Pengecekan:</span>
+        <select id="dupFilterPathSelect" onchange="onDupFilterPathChange()" class="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 cursor-pointer">
+          <option value="ALL">Semua Jalur</option>
+          <option value="JFT">Tes JFT-Basic</option>
+          <option value="DAILY">Latihan Harian</option>
+          <option value="JLPT">Simulasi JLPT</option>
+          <option value="KOTOBA">Tes Kotoba</option>
+          <option value="KANJI">Tes Kanji</option>
+        </select>
+        <select id="dupFilterVolumeSelect" onchange="renderDuplicateQuestionsList()" class="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 cursor-pointer">
+          <option value="ALL">Semua Volume</option>
+        </select>
+      </div>
+      <div id="duplicateQuestionsModalBody" class="p-5 overflow-y-auto space-y-3 flex-1 bg-slate-50 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Modal Catatan / Feedback Evaluasi Sensei -->
+  <div id="senseiCommentModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-indigo-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">💬 Catatan Evaluasi Sensei</h3>
+        <button type="button" onclick="closeSenseiCommentModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+        <div><span class="text-slate-500">Peserta:</span> <strong id="commentModalStudentName" class="text-slate-900">-</strong></div>
+        <div><span class="text-slate-500">Ujian / Skor:</span> <strong id="commentModalExamInfo" class="text-indigo-800">-</strong></div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label class="block text-xs font-bold text-slate-700">Tulis Feedback / Saran Belajar untuk Siswa:</label>
+          <button type="button" onclick="generateAutoSenseiComment()" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[11px] font-extrabold cursor-pointer">
+            ✨ Buat Komentar Otomatis
+          </button>
+        </div>
+        <textarea id="senseiCommentTextarea" rows="4" placeholder="Contoh: Bagus di Moji-Goi, tingkatkan manajemen waktu dan pemahaman saat Dokkai." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
+        <p class="text-[11px] text-slate-500 mt-1">Catatan ini akan otomatis tampil pada Riwayat Ujian, Sertifikat, dan Rapor PDF siswa.</p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeSenseiCommentModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Batal</button>
+        <button type="button" onclick="saveSenseiComment()" class="flex-1 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer">💾 Simpan Catatan</button>
       </div>
     </div>
   </div>
@@ -546,6 +592,18 @@
                 <h3 class="text-sm font-extrabold text-indigo-950">🎯 Mulai Ujian dengan Kode Paket</h3>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">Dari Sensei</span>
               </div>
+              <div id="autoSaveResumeBanner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2 text-xs">
+                <div class="font-extrabold text-amber-950">⚡ Ditemukan Ujian yang Belum Selesai (Auto-Save)</div>
+                <div id="autoSaveResumeDesc" class="text-[11px] text-amber-900">-</div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="resumeAutoSavedExam()" class="flex-1 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold cursor-pointer">
+                    ▶ Lanjutkan Ujian
+                  </button>
+                  <button type="button" onclick="discardAutoSavedExam()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold cursor-pointer">
+                    Hapus
+                  </button>
+                </div>
+              </div>
               <div class="space-y-2">
                 <input id="studentPacketCodeInput" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();startExamByPacketCode();}" placeholder="Masukkan Kode Paket (Contoh: JFT-1)" class="w-full rounded-xl border border-indigo-300 bg-white px-3.5 py-2.5 text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-600" />
                 <input id="examAccessCodeInput" type="text" placeholder="Kode Akses Ruang Ujian (Opsional)" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-600" />
@@ -693,6 +751,10 @@
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-xs font-extrabold text-emerald-950">👥 Grafik Perbandingan Semua Siswa di Kelas</div>
                     <div class="flex flex-wrap items-center gap-1.5">
+                      <select id="lobbyAllStudentsCalcSelect" onchange="renderStudentLobbyDashboard()" class="rounded-lg border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-extrabold text-emerald-950 cursor-pointer" title="Pilih cara hitung skor siswa pada grafik ini">
+                        <option value="AVG">Rata-Rata Periode</option>
+                        <option value="LATEST">Ujian Terakhir</option>
+                      </select>
                       <select id="lobbyAllStudentsSortSelect" onchange="renderStudentLobbyDashboard()" class="rounded-lg border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-extrabold text-emerald-950 cursor-pointer">
                         <option value="SCORE_DESC">Urut: Poin Tertinggi</option>
                         <option value="SCORE_ASC">Urut: Poin Terendah</option>
@@ -715,6 +777,14 @@
             </div>
 
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200 space-y-3">
+              <div id="lobbyLeaderboardCard" class="hidden p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div class="text-xs font-extrabold text-amber-950">🏆 Leaderboard Kelas (Top 5)</div>
+                  <span id="lobbyLeaderboardClassBadge" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold">Kelas A</span>
+                </div>
+                <div id="lobbyLeaderboardList" class="space-y-1.5 text-xs"></div>
+              </div>
+
               <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div class="flex items-center gap-2">
                   <span class="text-base">🎯</span>
@@ -731,6 +801,18 @@
                     Target Lulus Kelas: <span id="lobbyReadOnlyTargetPassRate">80%</span>
                   </span>
                 </div>
+              </div>
+
+              <!-- Badge Sesi Terlemah Otomatis & Rekomendasi Belajar Siswa -->
+              <div id="lobbyWeakestSessionBadge" class="hidden p-3.5 rounded-xl bg-rose-50/80 border border-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="text-base">💡</span>
+                  <div>
+                    <div class="font-extrabold text-rose-950">Fokus Latihan Berikutnya: <span id="lobbyWeakestSessionName" class="underline">-</span></div>
+                    <div id="lobbyWeakestSessionAdvice" class="text-[11px] text-rose-800">Tingkatkan latihan pada sesi ini agar skor ujian berikutnya semakin optimal.</div>
+                  </div>
+                </div>
+                <span id="lobbyWeakestSessionPct" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-mono font-extrabold text-xs">-</span>
               </div>
 
               <div class="grid grid-cols-3 gap-2 pt-1">
@@ -882,10 +964,7 @@
                 <div class="text-[9px] font-bold text-slate-500 uppercase mt-1">Foto Peserta</div>
               </div>
             </div>
-            <label class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-bold cursor-pointer">
-              📷 Pasang Foto
-              <input type="file" accept="image/*" onchange="handleCertificatePhotoUpload(event)" class="hidden" />
-            </label>
+            <div class="no-print text-[9px] font-semibold text-slate-400 text-center">Foto dikelola oleh Sensei</div>
           </div>
 
           <div class="col-span-8 sm:col-span-9 grid grid-cols-12 gap-y-1.5 text-[11px] sm:text-xs items-baseline">
@@ -992,6 +1071,10 @@
             <div id="certRightSignName" class="font-extrabold text-slate-900 border-t border-slate-300 pt-1 inline-block min-w-[140px]">-</div>
           </div>
         </div>
+        <div id="certSenseiCommentBox" class="hidden p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950">
+          <div class="font-extrabold text-[10px] uppercase tracking-wider text-indigo-700 mb-0.5">💬 Catatan Evaluasi Sensei:</div>
+          <div id="certSenseiCommentText" class="leading-relaxed">-</div>
+        </div>
       </div>
 
       <div id="jlptResultCard" class="hidden bg-white rounded-2xl p-5 shadow-md border border-slate-300 space-y-3.5">
@@ -1011,7 +1094,14 @@
       </div>
 
       <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 no-print">
-        <h3 class="text-base font-extrabold text-slate-900 mb-3">📖 Pembahasan & Kunci Jawaban</h3>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-base font-extrabold text-slate-900">📖 Pembahasan & Kunci Jawaban</h3>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" id="immRevFilterAll" onclick="filterImmediateResultReview('ALL')" class="px-2.5 py-1 rounded-lg bg-indigo-700 text-white font-bold cursor-pointer">Semua</button>
+            <button type="button" id="immRevFilterWrong" onclick="filterImmediateResultReview('WRONG')" class="px-2.5 py-1 rounded-lg bg-white text-rose-700 border border-rose-200 font-bold cursor-pointer">Salah Saja</button>
+            <button type="button" id="immRevFilterCorrect" onclick="filterImmediateResultReview('CORRECT')" class="px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200 font-bold cursor-pointer">Benar Saja</button>
+          </div>
+        </div>
         <div id="resultImmediateReviewList" class="space-y-3"></div>
       </div>
 
@@ -1116,6 +1206,14 @@
                 <div class="col-span-2">
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Batas Jumlah Soal (Opsional — Kosongkan untuk Semua)</label>
                   <input id="packetCodeMaxQuestionsInput" type="number" min="1" placeholder="Contoh: 20 atau 50 soal (0 = Semua Soal)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Waktu Buka Paket (Opsional)</label>
+                  <input id="packetCodeOpenAtInput" type="datetime-local" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-[11px]" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Waktu Tutup Paket (Opsional)</label>
+                  <input id="packetCodeCloseAtInput" type="datetime-local" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-[11px]" />
                 </div>
                 <div id="packetCodeLevelWrap" class="hidden">
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Level JLPT</label>
@@ -1380,6 +1478,9 @@
                   <select id="filterBankVolume" onchange="renderSenseiQuestionBank()" class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold">
                     <option value="ALL">Semua Volume</option>
                   </select>
+                  <button type="button" onclick="checkDuplicateQuestionsInBank()" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold cursor-pointer">
+                    🔍 Cek Duplikat
+                  </button>
                   <button type="button" onclick="deleteFilteredBankVolume()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
                     🗑️ Hapus Vol
                   </button>
@@ -1648,126 +1749,151 @@
                 <span>🛡️ Anti-Curang Pindah Tab &amp; Split-Screen</span>
               </label>
             </div>
+            <div class="flex items-end pb-1">
+              <label class="flex items-center gap-2 font-extrabold text-amber-950 cursor-pointer bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl w-full">
+                <input id="ruleLeaderboardEnabled" type="checkbox" class="w-4 h-4 accent-amber-600" />
+                <span>🏆 Tampilkan Leaderboard Top 5 di Siswa</span>
+              </label>
+            </div>
             <div>
-              <label class="block font-bold text-slate-700 mb-1">Maksimal Putar Audio Choukai</label>
+              <label class="block font-bold text-slate-700 mb-1">Maks. Putar Audio Choukai</label>
               <input id="ruleMaxAudioPlays" type="number" min="1" max="10" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold" />
             </div>
             <div>
-              <label class="block font-bold text-emerald-800 mb-1">🎯 Target Persentase Kelulusan Kelas (%)</label>
+              <label class="block font-bold text-slate-700 mb-1">Target Kelulusan Kelas Default (%)</label>
               <input id="ruleClassTargetPassRate" type="number" min="10" max="100" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 font-extrabold text-emerald-900" />
             </div>
             <div>
-              <label class="block font-bold text-emerald-800 mb-1">🎯 Target Rata-Rata Skor Kelas (Default)</label>
+              <label class="block font-bold text-slate-700 mb-1">Target Skor Rata-Rata Kelas Default</label>
               <input id="ruleClassTargetAvgJft" type="number" min="10" max="250" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 font-extrabold text-emerald-900" />
             </div>
           </div>
 
           <div class="pt-3 border-t border-slate-200 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-1">
-              <div class="text-xs font-extrabold text-emerald-950">🏫 Target Skor & Kelulusan Khusus per Kelas (Hanya Dapat Diatur Sensei)</div>
-              <span class="text-[11px] text-slate-500">Kosongkan jika mengikuti target default di atas</span>
+            <div class="text-xs font-extrabold text-emerald-950">🎯 Target Evaluasi Khusus per Kelas (Opsional)</div>
+            <p class="text-[11px] text-slate-500">Kosongkan jika ingin mengikuti target kelas default di atas.</p>
+            <div id="classSpecificTargetsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 space-y-2.5">
+            <div class="text-xs font-extrabold text-rose-900">🚨 Pengaturan Syarat / Kategori Siswa Butuh Pendampingan</div>
+            <p class="text-[11px] text-slate-500">Atur kriteria otomatis untuk label <strong>PENDAMPINGAN</strong> pada Rapor Kelas dan filter <strong>Perlu Pendampingan</strong> di Tab 4.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Min. Persentase Kelulusan (%)</label>
+                <input id="ruleAttentionMinPassRate" type="number" min="0" max="100" value="70" class="w-full rounded-xl border border-rose-300 bg-white px-3 py-2 font-extrabold text-rose-900" title="Siswa dengan kelulusan di bawah angka ini masuk kategori pendampingan" />
+              </div>
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer bg-white border border-slate-300 px-3 py-2 rounded-xl">
+                <input id="ruleAttentionCheckAvgScore" type="checkbox" checked class="w-4 h-4 accent-rose-600" />
+                <span>Rata-rata skor &lt; target kelas</span>
+              </label>
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer bg-white border border-slate-300 px-3 py-2 rounded-xl">
+                <input id="ruleAttentionStrictAnyFail" type="checkbox" class="w-4 h-4 accent-rose-600" />
+                <span>Ada minimal 1 ujian tidak lulus</span>
+              </label>
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer bg-white border border-slate-300 px-3 py-2 rounded-xl">
+                <input id="ruleAttentionCheckScoreDrop" type="checkbox" checked class="w-4 h-4 accent-rose-600" />
+                <span>Skor turun (Filter Tab 4)</span>
+              </label>
             </div>
-            <div id="classSpecificTargetsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
           </div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-4">
+        <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-sm font-extrabold text-indigo-950">🎓 Kustomisasi Tampilan Sertifikat per Jalur Ujian (A4)</h4>
-              <p class="text-[11px] text-slate-600">Pilih jalur ujian di bawah untuk mengatur nama lembaga, judul sertifikat, foto peserta, dan tanda tangan sesuai jalurnya.</p>
+              <h4 class="text-sm font-extrabold text-indigo-950">🎓 Kustomisasi Tampilan Sertifikat per Jalur</h4>
+              <p class="text-[11px] text-slate-600">Sesuaikan judul, logo lembaga, foto peserta, dan tanda tangan pada sertifikat hasil ujian.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="openCertificatePreviewFromSensei()" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-extrabold shadow-2xs cursor-pointer">
-                👁️ Pratinjau Sertifikat
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="ruleCertPathSelect" onchange="handleCertPathSelectChange()" class="rounded-xl border border-indigo-300 bg-white px-3 py-1.5 text-xs font-extrabold text-indigo-950">
+                <option value="JFT">Jalur: JFT-Basic</option>
+                <option value="DAILY">Jalur: Latihan Harian</option>
+                <option value="JLPT">Jalur: Simulasi JLPT</option>
+                <option value="KOTOBA">Jalur: Tes Kotoba</option>
+                <option value="KANJI">Jalur: Tes Kanji</option>
+              </select>
+              <button type="button" onclick="openCertificatePreviewFromSensei()" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer">
+                👁️ Pratinjau
               </button>
-              <button type="button" onclick="resetCertificateConfigDefaults()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold cursor-pointer">
-                ↺ Reset Jalur Ini
+              <button type="button" onclick="resetCertificateConfigDefaults()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+                ↺ Reset
               </button>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white border border-indigo-200">
-            <label for="ruleCertPathSelect" class="text-xs font-extrabold text-indigo-950">Pilih Jalur Ujian:</label>
-            <select id="ruleCertPathSelect" onchange="handleCertPathSelectChange()" class="rounded-lg border border-indigo-300 bg-indigo-50/70 px-3 py-1.5 text-xs font-extrabold text-indigo-950 cursor-pointer">
-              <option value="JFT">Tes JFT-Basic</option>
-              <option value="DAILY">Latihan Harian</option>
-              <option value="JLPT">Simulasi JLPT</option>
-              <option value="KOTOBA">Tes Kotoba</option>
-              <option value="KANJI">Tes Kanji</option>
-            </select>
-            <span class="text-[11px] text-slate-500">Perubahan otomatis tersimpan saat berpindah jalur atau menekan Simpan Aturan.</span>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Judul Kiri (Brand)</label>
+              <input id="ruleCertLeftTitle" type="text" placeholder="JFT-Basic" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Subjudul Kiri</label>
+              <input id="ruleCertLeftSub" type="text" placeholder="国際交流基金 日本語基礎テスト" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Lembaga (Kanan)</label>
+              <input id="ruleCertInstitutionName" type="text" placeholder="RAKU TEST CBT" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Subjudul Lembaga</label>
+              <input id="ruleCertInstitutionSub" type="text" placeholder="国際交流基金・クラス評価システム" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">URL Logo Kiri (Opsional / Upload maks. 500 KB)</label>
+              <div class="flex gap-1">
+                <input id="ruleCertLeftLogoUrl" type="text" placeholder="https://..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+                <label class="px-2.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold shrink-0 cursor-pointer flex items-center">
+                  📁<input type="file" accept="image/*" onchange="handleCertLogoUpload(event, 'ruleCertLeftLogoUrl')" class="hidden" />
+                </label>
+                <button type="button" onclick="clearCertLogoInput('ruleCertLeftLogoUrl')" class="px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold shrink-0 cursor-pointer">✕</button>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">URL Logo Kanan (Opsional / Upload maks. 500 KB)</label>
+              <div class="flex gap-1">
+                <input id="ruleCertRightLogoUrl" type="text" placeholder="https://..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+                <label class="px-2.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold shrink-0 cursor-pointer flex items-center">
+                  📁<input type="file" accept="image/*" onchange="handleCertLogoUpload(event, 'ruleCertRightLogoUrl')" class="hidden" />
+                </label>
+                <button type="button" onclick="clearCertLogoInput('ruleCertRightLogoUrl')" class="px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold shrink-0 cursor-pointer">✕</button>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">Judul Utama Jepang (Opsional)</label>
+              <input id="ruleCertMainJpTitle" type="text" placeholder="国際交流基金日本語基礎テスト 判定結果通知書" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">Judul Utama Inggris / Indonesia (Opsional)</label>
+              <input id="ruleCertMainEnTitle" type="text" placeholder="Japan Foundation Test for Basic Japanese Notification of Assessment Results" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Jabatan Penanda Tangan Kiri</label>
+              <input id="ruleCertLeftSignRole" type="text" placeholder="Penguji / Sensei" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Penanda Tangan Kiri</label>
+              <input id="ruleCertLeftSignName" type="text" placeholder="Nama Sensei" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Jabatan Penanda Tangan Kanan</label>
+              <input id="ruleCertRightSignRole" type="text" placeholder="Kepala Lembaga" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Penanda Tangan Kanan</label>
+              <input id="ruleCertRightSignName" type="text" placeholder="Nama Kepala" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+            </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Judul Header Kiri</label>
-              <input id="ruleCertLeftTitle" type="text" placeholder="JFT-Basic" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 font-bold" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Sub-Judul Header Kiri</label>
-              <input id="ruleCertLeftSub" type="text" placeholder="国際交流基金 日本語基礎テスト" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Logo Header Kiri (URL / Upload)</label>
-              <div class="flex gap-1">
-                <input id="ruleCertLeftLogoUrl" type="text" placeholder="URL Gambar atau Upload →" class="w-full rounded-xl border border-indigo-300 bg-white px-2.5 py-2 text-xs" />
-                <label title="Upload Logo Kiri" class="px-2.5 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 text-xs font-extrabold shrink-0 cursor-pointer flex items-center">
-                  🖼️
-                  <input type="file" accept="image/*" onchange="handleCertLogoUpload(event, 'ruleCertLeftLogoUrl')" class="hidden" />
-                </label>
-                <button type="button" onclick="clearCertLogoInput('ruleCertLeftLogoUrl')" title="Hapus Logo Kiri" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold shrink-0 cursor-pointer">✕</button>
-              </div>
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Logo Header Kanan (URL / Upload)</label>
-              <div class="flex gap-1">
-                <input id="ruleCertRightLogoUrl" type="text" placeholder="URL Gambar atau Upload →" class="w-full rounded-xl border border-indigo-300 bg-white px-2.5 py-2 text-xs" />
-                <label title="Upload Logo Kanan" class="px-2.5 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 text-xs font-extrabold shrink-0 cursor-pointer flex items-center">
-                  🖼️
-                  <input type="file" accept="image/*" onchange="handleCertLogoUpload(event, 'ruleCertRightLogoUrl')" class="hidden" />
-                </label>
-                <button type="button" onclick="clearCertLogoInput('ruleCertRightLogoUrl')" title="Hapus Logo Kanan" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold shrink-0 cursor-pointer">✕</button>
-              </div>
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Nama Lembaga / Header Kanan</label>
-              <input id="ruleCertInstitutionName" type="text" placeholder="RAKU TEST CBT" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 font-bold" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Sub-Judul Lembaga / Header Kanan</label>
-              <input id="ruleCertInstitutionSub" type="text" placeholder="国際交流基金・クラス評価システム" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Judul Utama Sertifikat (Jepang / Atas)</label>
-              <input id="ruleCertMainJpTitle" type="text" placeholder="Otomatis sesuai jalur ujian jika kosong" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Sub-Judul Utama (Inggris / Indonesia)</label>
-              <input id="ruleCertMainEnTitle" type="text" placeholder="Otomatis sesuai jalur ujian jika kosong" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Jabatan &amp; Nama Penandatangan Kiri (Opsional)</label>
-              <div class="grid grid-cols-2 gap-1.5">
-                <input id="ruleCertLeftSignRole" type="text" placeholder="Penguji / Sensei" class="w-full rounded-xl border border-indigo-300 bg-white px-2.5 py-2" />
-                <input id="ruleCertLeftSignName" type="text" placeholder="Nama Sensei" class="w-full rounded-xl border border-indigo-300 bg-white px-2.5 py-2" />
-              </div>
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Jabatan &amp; Nama Penandatangan Kanan (Opsional)</label>
-              <div class="grid grid-cols-2 gap-1.5">
-                <input id="ruleCertRightSignRole" type="text" placeholder="Kepala Lembaga" class="w-full rounded-xl border border-indigo-300 bg-white px-2.5 py-2" />
-                <input id="ruleCertRightSignName" type="text" placeholder="Nama Kepala" class="w-full rounded-xl border border-indigo-300 bg-white px-2.5 py-2" />
-              </div>
-            </div>
-            <div class="sm:col-span-2 flex flex-wrap gap-4 pt-1">
-              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
-                <input id="ruleCertShowPhoto" type="checkbox" checked class="w-4 h-4 accent-indigo-700" />
-                <span>Tampilkan Kolom Foto Peserta</span>
-              </label>
-              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
-                <input id="ruleCertShowSignature" type="checkbox" class="w-4 h-4 accent-indigo-700" />
-                <span>Tampilkan Kolom Tanda Tangan di Bagian Bawah</span>
-              </label>
-            </div>
+
+          <div class="flex flex-wrap gap-4 text-xs pt-1">
+            <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+              <input id="ruleCertShowPhoto" type="checkbox" checked class="w-4 h-4 accent-indigo-700" />
+              <span>Tampilkan Bingkai Foto Peserta di Sertifikat</span>
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+              <input id="ruleCertShowSignature" type="checkbox" class="w-4 h-4 accent-indigo-700" />
+              <span>Tampilkan Kolom Tanda Tangan di Sertifikat</span>
+            </label>
           </div>
         </div>
 
@@ -1828,6 +1954,14 @@
             <button type="button" onclick="saveStudentBySensei()" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-2 px-3 cursor-pointer">
               💾 Simpan Siswa
             </button>
+            <div class="sm:col-span-6 flex items-center gap-2 pt-0.5">
+              <input id="senseiStudentPhotoUrlInput" type="text" placeholder="URL Foto Siswa (Opsional — Link Google Drive / Direct Image untuk Sertifikat & Rapor)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              <label title="Upload Foto Siswa dari Perangkat (maks. 500 KB)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold shrink-0 cursor-pointer flex items-center gap-1">
+                <span>🖼️ Upload</span>
+                <input type="file" accept="image/*" onchange="handleStudentPhotoFileUpload(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="clearStudentPhotoInput()" title="Hapus Link Foto" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold shrink-0 cursor-pointer">✕</button>
+            </div>
           </div>
 
           <div class="overflow-x-auto">
@@ -1858,6 +1992,11 @@
               <p class="text-[11px] text-slate-500">Otomatis terhubung saat dijalankan di Google Apps Script Web App (`/exec`).</p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="downloadFullBackupJson()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">💾 Backup JSON</button>
+              <label class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer inline-flex items-center">
+                📂 Restore JSON
+                <input type="file" accept=".json,application/json" onchange="handleRestoreBackupJson(event)" class="hidden" />
+              </label>
               <button type="button" onclick="pullAllFromServer(true)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">⬇️ Tarik dari Server</button>
               <button type="button" onclick="pushAllToServer(true)" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">⬆️ Kirim ke Server</button>
             </div>
@@ -2015,6 +2154,10 @@
                   <p class="text-[10px] text-slate-500">Otomatis ikut terunduh saat mengekspor PNG / PDF grafik kelas.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
+                  <select id="senseiAllStudentsCalcSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-indigo-300 bg-white px-2 py-1 text-[11px] font-extrabold text-indigo-950 cursor-pointer" title="Pilih cara hitung skor siswa pada grafik ini">
+                    <option value="AVG">Rata-Rata Periode</option>
+                    <option value="LATEST">Ujian Terakhir</option>
+                  </select>
                   <select id="senseiAllStudentsSortSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-extrabold text-slate-800 cursor-pointer">
                     <option value="SCORE_DESC">Urut: Poin Tertinggi</option>
                     <option value="SCORE_ASC">Urut: Poin Terendah</option>
@@ -2044,6 +2187,9 @@
             </div>
             <div class="flex items-center gap-2">
               <span id="wrongAnalysisCountBadge" class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold">0 Nomor Salah</span>
+              <button type="button" onclick="createRemedialPacketFromWrongQuestions()" class="px-3 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer" title="Buat kode paket soal otomatis dari soal yang paling banyak salah di kelas">
+                ⚡ Buat Paket Remidial
+              </button>
               <button id="toggleWrongAnalysisBtn" type="button" onclick="toggleWrongAnalysisVisibility()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-extrabold cursor-pointer">
                 🙈 Sembunyikan
               </button>
@@ -2059,6 +2205,15 @@
               <p id="recapTableRosterHint" class="text-[11px] text-slate-500">Pilih salah satu Kelas pada filter di atas untuk melihat seluruh siswa di kelas tersebut (termasuk yang belum ujian & tanda ujian ganda).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="printClassProgressReportPdf()" class="px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer" title="Cetak Rapor Perkembangan Seluruh Siswa di Kelas (PDF)">
+                📄 Rapor Kelas (PDF)
+              </button>
+              <button id="recapNeedAttentionBtn" type="button" onclick="toggleRecapNeedAttentionFilter()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-extrabold cursor-pointer" title="Tampilkan hanya siswa yang tidak lulus atau skornya turun">
+                🚨 Perlu Pendampingan
+              </button>
+              <button type="button" onclick="autoFillAllEmptySenseiComments()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold cursor-pointer" title="Isi otomatis komentar evaluasi untuk seluruh siswa yang masih kosong">
+                ✨ Isi Komentar Semua Siswa
+              </button>
               <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-xl text-xs">
                 <label for="recapSortOrderSelect" class="font-bold text-slate-600">Urutkan:</label>
                 <select id="recapSortOrderSelect" onchange="renderSenseiRecapAndCharts()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer">
@@ -2110,7 +2265,8 @@
       PACKETS: 'rakutest_packets_v53',
       SERVER_URL: 'rakutest_server_url_v53',
       ACTIVE_NIS: 'rakutest_active_nis_v53',
-      RUBY_DICT: 'rakutest_custom_ruby_dict_v53'
+      RUBY_DICT: 'rakutest_custom_ruby_dict_v53',
+      AUTOSAVE_EXAM: 'rakutest_autosave_exam_v53'
     };
 
     const PATH_SECTIONS = {
@@ -2174,6 +2330,11 @@
       maxCheatViolations: 3,
       cheatPenaltyPoints: 5,
       maxAudioPlays: 2,
+      showLeaderboardToStudents: false,
+      attentionMinPassRate: 70,
+      attentionCheckAvgScore: true,
+      attentionStrictAnyFail: false,
+      attentionCheckScoreDrop: true,
       classTargetPassRate: 80,
       classTargetAvgJft: 200,
       classTargetsByClass: {},
@@ -2399,6 +2560,8 @@
     let pendingDeleteVolumeTarget = null;
     let pendingEditResultId = null;
     let pendingDeleteResultId = null;
+    let pendingCommentResultId = null;
+    let isRecapNeedAttentionOnly = false;
     let deletedResultIds = [];
     let deletedStudentNisList = [];
     let resultViewReturnTarget = 'LOBBY';
@@ -2576,58 +2739,349 @@
     }
 
     function renderRubyForDisplay(rawText) {
-      if (rawText === null || rawText === undefined) return '';
-      let out = normalizeFuriganaMarkup(String(rawText));
-      out = out.replace(/&lt;\s*br\s*\/?\s*&gt;/gi, '<br>');
+      if (!rawText) return '';
+      const normalized = normalizeFuriganaMarkup(rawText);
+      const safeTokens = [];
+      let out = normalized.replace(/<(?:\/?(?:ruby|rt|rp|br)\b[^>]*)>/gi, (m) => {
+        const idx = safeTokens.length;
+        safeTokens.push(m);
+        return `@@SAFE_TAG_${idx}@@`;
+      });
+      out = escapeHtml(out);
+      out = out.replace(/@@SAFE_TAG_(\d+)@@/g, (_, idx) => safeTokens[Number(idx)] || '');
       return out;
     }
 
-    function sanitizePairIdValue(rawPairId) {
-      const s = String(rawPairId || '').trim();
-      if (!s) return '';
-      if ((s.startsWith('{') && s.endsWith('}')) || (s.startsWith('[') && s.endsWith(']'))) {
-        return '';
-      }
-      return s;
+    function sanitizePairIdValue(rawVal) {
+      return String(rawVal || '').trim().replace(/\s+/g, '_');
     }
 
-    function extractGoogleDriveFileId(url) {
-      const s = String(url || '').trim();
+    function extractGoogleDriveFileId(rawUrl) {
+      const s = String(rawUrl || '').trim();
       if (!s) return '';
-      const fileMatch = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
-      if (fileMatch && fileMatch[1]) return fileMatch[1];
-      const openMatch = s.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
-      if (openMatch && openMatch[1]) return openMatch[1];
-      const lhMatch = s.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
-      if (lhMatch && lhMatch[1]) return lhMatch[1];
+      const patterns = [
+        /\/file\/d\/([a-zA-Z0-9_-]{10,})/,
+        /\/d\/([a-zA-Z0-9_-]{10,})/,
+        /[?&]id=([a-zA-Z0-9_-]{10,})/,
+        /\/thumbnail\?id=([a-zA-Z0-9_-]{10,})/
+      ];
+      for (const re of patterns) {
+        const m = s.match(re);
+        if (m && m[1]) return m[1];
+      }
       return '';
     }
 
     function normalizeMediaUrlForDisplay(rawUrl, mediaType = 'IMAGE') {
-      const trimmed = String(rawUrl || '').trim();
-      if (!trimmed) return '';
-      const driveId = extractGoogleDriveFileId(trimmed);
+      const s = String(rawUrl || '').trim();
+      if (!s) return '';
+      if (s.startsWith('data:') || s.startsWith('blob:')) return s;
+
+      const driveId = extractGoogleDriveFileId(s);
       if (driveId) {
-        if (mediaType === 'IMAGE') {
-          return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
+        if (String(mediaType).toUpperCase() === 'AUDIO') {
+          return `https://drive.google.com/uc?export=download&id=${driveId}`;
         }
-        return `https://drive.google.com/uc?export=view&id=${driveId}`;
+        return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
       }
-      return trimmed;
+      return s;
     }
 
-    function handleDriveImageError(imgEl, rawUrl) {
+    function handleDriveImageError(imgEl, originalUrl) {
       if (!imgEl) return;
-      const driveId = extractGoogleDriveFileId(rawUrl);
-      if (!driveId) return;
-      const step = Number(imgEl.dataset.fallbackStep || '0');
-      if (step === 0) {
-        imgEl.dataset.fallbackStep = '1';
-        imgEl.src = `https://lh3.googleusercontent.com/d/${driveId}=w1200`;
-      } else if (step === 1) {
-        imgEl.dataset.fallbackStep = '2';
-        imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
+      const driveId = extractGoogleDriveFileId(originalUrl);
+      const step = parseInt(imgEl.dataset.fallbackStep || '0', 10);
+      if (driveId) {
+        if (step === 0) {
+          imgEl.dataset.fallbackStep = '1';
+          imgEl.src = `https://lh3.googleusercontent.com/d/${driveId}=w1200`;
+          return;
+        }
+        if (step === 1) {
+          imgEl.dataset.fallbackStep = '2';
+          imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
+          return;
+        }
       }
+      imgEl.onerror = null;
+    }
+
+    let currentPreviewChartDataUrl = '';
+    let currentPreviewChartReportHtml = '';
+    let currentPreviewChartFilePrefix = 'Grafik_RakuTest';
+    let currentPreviewChartModalZoom = 1;
+
+    function buildClassChartEvaluationExtrasHtml(isLobby = false) {
+      let selectedClass = 'ALL';
+      let selectedPath = 'ALL';
+      let selectedPacket = 'ALL';
+      let dateFrom = '';
+      let dateTo = '';
+      let filtered = [];
+      let roster = [];
+
+      if (isLobby && activeStudent) {
+        selectedClass = normalizeClassName(activeStudent.className) || 'Kelas A';
+        selectedPath = document.getElementById('lobbyFilterPathSelect')?.value || 'ALL';
+        dateFrom = document.getElementById('lobbyFilterDateFrom')?.value || '';
+        dateTo = document.getElementById('lobbyFilterDateTo')?.value || '';
+        filtered = examResults.filter(r => {
+          if (normalizeClassName(r.className) !== selectedClass) return false;
+          if (selectedPath !== 'ALL' && r.path !== selectedPath) return false;
+          const dStr = String(r.date || '').slice(0, 10);
+          if (dateFrom && dStr < dateFrom) return false;
+          if (dateTo && dStr > dateTo) return false;
+          return true;
+        });
+        roster = studentList.filter(s => normalizeClassName(s.className) === selectedClass);
+      } else {
+        selectedClass = document.getElementById('recapFilterClass')?.value || 'ALL';
+        selectedPath = document.getElementById('recapFilterPath')?.value || 'ALL';
+        selectedPacket = document.getElementById('recapFilterPacket')?.value || 'ALL';
+        dateFrom = document.getElementById('recapFilterDateFrom')?.value || '';
+        dateTo = document.getElementById('recapFilterDateTo')?.value || '';
+        filtered = examResults.filter(r => {
+          const dStr = String(r.date || '').slice(0, 10);
+          if (dateFrom && dStr < dateFrom) return false;
+          if (dateTo && dStr > dateTo) return false;
+          if (selectedClass !== 'ALL' && normalizeClassName(r.className) !== selectedClass) return false;
+          if (selectedPath !== 'ALL' && r.path !== selectedPath) return false;
+          if (selectedPacket !== 'ALL' && String(r.packetCode || '') !== selectedPacket) return false;
+          return true;
+        });
+        roster = selectedClass === 'ALL'
+          ? studentList.slice()
+          : studentList.filter(s => normalizeClassName(s.className) === selectedClass);
+      }
+
+      const targets = getClassEvaluationTargets(selectedClass !== 'ALL' ? selectedClass : '');
+      const targetScore = Number(targets.targetScore) || 200;
+      const classLabel = selectedClass === 'ALL' ? 'Semua Kelas' : selectedClass;
+      const pathLabel = selectedPath === 'ALL' ? 'Semua Jalur Ujian' : getPathDisplayName(selectedPath);
+      const packetLabel = selectedPacket !== 'ALL' ? ` • Paket: ${selectedPacket}` : '';
+      const periodLabel = (dateFrom || dateTo) ? `${dateFrom || 'Awal'} s.d. ${dateTo || 'Sekarang'}` : 'Semua Tanggal';
+      const printDate = new Date().toISOString().slice(0, 10);
+
+      const avgScore = filtered.length > 0
+        ? Math.round(filtered.reduce((a, r) => a + (Number(r.totalScore) || 0), 0) / filtered.length)
+        : 0;
+      const passedExams = filtered.filter(r => r.passed).length;
+      const passRate = filtered.length > 0 ? Math.round((passedExams / filtered.length) * 100) : 0;
+      const scores = filtered.map(r => Number(r.totalScore) || 0);
+      const bestScore = scores.length > 0 ? Math.max(...scores) : 0;
+      const lowScore = scores.length > 0 ? Math.min(...scores) : 0;
+
+      // Hitung per siswa untuk KPI, warna batang, 3 siswa terlemah & saran perbaikan
+      const byNis = new Map();
+      filtered.forEach(r => {
+        const k = String(r.nis || '').trim();
+        if (!byNis.has(k)) byNis.set(k, []);
+        byNis.get(k).push(r);
+      });
+
+      const stuStats = roster.map(st => {
+        const list = (byNis.get(String(st.nis || '').trim()) || []).slice()
+          .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+        const hasExam = list.length > 0;
+        const stAvg = hasExam ? Math.round(list.reduce((a, r) => a + (Number(r.totalScore) || 0), 0) / list.length) : 0;
+        const stPassed = list.filter(r => r.passed).length;
+        const stPassRate = hasExam ? Math.round((stPassed / list.length) * 100) : 0;
+        const trend = list.length >= 2 ? (Number(list[list.length - 1].totalScore) || 0) - (Number(list[0].totalScore) || 0) : 0;
+
+        // Cari sesi terlemah siswa ini
+        const secMap = {};
+        list.forEach(r => (r.sectionBreakdown || []).forEach(sb => {
+          const nm = String(sb.label || sb.sectionId || '').replace(/^\d+\.\s*/, '').split('(')[0].trim();
+          if (!secMap[nm]) secMap[nm] = { nm, sum: 0, cnt: 0 };
+          secMap[nm].sum += Number(sb.percent) || 0;
+          secMap[nm].cnt += 1;
+        }));
+        const weakestSec = Object.values(secMap)
+          .map(x => ({ nm: x.nm, avg: Math.round(x.sum / x.cnt) }))
+          .sort((a, b) => a.avg - b.avg)[0] || null;
+
+        const minPassRule = Number(appRules.attentionMinPassRate ?? 70);
+        const checkAvg = appRules.attentionCheckAvgScore !== false;
+        const strictAnyFail = Boolean(appRules.attentionStrictAnyFail);
+        const needAttention = hasExam && (
+          (strictAnyFail && stPassed < list.length) ||
+          (stPassRate < minPassRule) ||
+          (checkAvg && stAvg < targetScore)
+        );
+
+        return { name: st.name || 'Siswa', nis: st.nis, count: list.length, avg: stAvg, trend, hasExam, needAttention, weakestSec };
+      });
+
+      const testedCount = stuStats.filter(s => s.hasExam).length;
+      const needAttList = stuStats.filter(s => s.needAttention).sort((a, b) => a.avg - b.avg);
+      const redZoneCount = stuStats.filter(s => s.hasExam && s.avg < 175).length;
+      const totalViolations = filtered.reduce((a, r) => a + (Number(r.violations) || 0), 0);
+
+      // Cari sesi terlemah tingkat kelas
+      const clsSecTotals = {};
+      filtered.forEach(r => (r.sectionBreakdown || []).forEach(sb => {
+        const nm = String(sb.label || sb.sectionId || '').replace(/^\d+\.\s*/, '').trim();
+        if (!clsSecTotals[nm]) clsSecTotals[nm] = { nm, sum: 0, cnt: 0 };
+        clsSecTotals[nm].sum += Number(sb.percent) || 0;
+        clsSecTotals[nm].cnt += 1;
+      }));
+      const weakClassSecs = Object.values(clsSecTotals)
+        .map(x => ({ nm: x.nm, avg: Math.round(x.sum / x.cnt) }))
+        .sort((a, b) => a.avg - b.avg);
+
+      // Poin 7: Saran Perbaikan Otomatis
+      const actionSuggestions = [];
+      if (weakClassSecs.length > 0 && weakClassSecs[0].avg < 80) {
+        actionSuggestions.push(`<strong>Fokus Materi Kelas:</strong> Rata-rata sesi <em>${escapeHtml(weakClassSecs[0].nm)}</em> masih <strong>${weakClassSecs[0].avg}%</strong> (&lt; 80%). Disarankan sesi penguatan / <em>drill</em> khusus di kelas sebelum ujian berikutnya.`);
+      } else if (weakClassSecs.length > 0) {
+        actionSuggestions.push(`<strong>Pertahankan Penguasaan:</strong> Seluruh sesi sudah &ge; 80% (terendah: <em>${escapeHtml(weakClassSecs[0].nm)}</em> ${weakClassSecs[0].avg}%). Lanjutkan dengan variasi soal latihan tingkat lanjut.`);
+      }
+      if (redZoneCount > 0 || needAttList.some(s => s.trend < -10)) {
+        actionSuggestions.push(`<strong>Intervensi Individu:</strong> Rekomendasikan kelas tambahan / paket <strong>Remidial</strong> untuk <strong>${redZoneCount} siswa di zona merah (&lt; 175)</strong> atau yang mengalami tren penurunan skor.`);
+      }
+      const missingCount = stuStats.length - testedCount;
+      if (missingCount > 0) {
+        actionSuggestions.push(`<strong>Konsistensi Kehadiran Ujian:</strong> Terdapat <strong>${missingCount} siswa belum memiliki data ujian</strong> pada periode ini — jadwalkan ujian susulan.`);
+      }
+      if (totalViolations > 0) {
+        actionSuggestions.push(`<strong>Kedisiplinan Ujian:</strong> Tercatat <strong>${totalViolations}x pelanggaran pindah tab</strong>. Perlu pengingat fokus dan pengawasan saat tes berlangsung.`);
+      }
+      if (actionSuggestions.length === 0) {
+        actionSuggestions.push('Performa kelas sangat baik dan tertib. Pertahankan konsistensi latihan rutin.');
+      }
+
+      // Poin 1: Header Konteks
+      const headerHtml = `
+        <div class="pdf-keep-together" style="border-bottom:3px solid #3730a3; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px;">
+          <div>
+            <div style="font-size:17px; font-weight:900; color:#0f172a;">📊 Laporan Evaluasi Grafik Kelas — Raku Test CBT</div>
+            <div style="font-size:11px; color:#475569; font-weight:600; margin-top:2px;">
+              Kelas: <strong style="color:#0f172a;">${escapeHtml(classLabel)}</strong> &bull;
+              Jalur: <strong style="color:#3730a3;">${escapeHtml(pathLabel)}${escapeHtml(packetLabel)}</strong> &bull;
+              Periode: <strong style="color:#047857;">${escapeHtml(periodLabel)}</strong>
+            </div>
+          </div>
+          <div style="text-align:right; font-size:10px; color:#64748b; white-space:nowrap;">
+            <div>Dicetak: <strong>${printDate}</strong></div>
+            <div style="color:#3730a3; font-weight:800;">RAKU TEST CBT</div>
+          </div>
+        </div>
+      `;
+
+      // Poin 2: 4 Kartu KPI
+      const kpiHtml = `
+        <div class="pdf-keep-together" style="display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin-bottom:10px;">
+          <div style="padding:8px 10px; background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px; text-align:center;">
+            <div style="font-size:9.5px; font-weight:700; color:#4338ca;">Rata-Rata Kelas</div>
+            <div style="font-size:16px; font-weight:900; color:#1e1b4b;">${avgScore} <span style="font-size:11px; font-weight:700; color:#64748b;">/ ${targetScore}</span></div>
+          </div>
+          <div style="padding:8px 10px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; text-align:center;">
+            <div style="font-size:9.5px; font-weight:700; color:#047857;">Tingkat Kelulusan</div>
+            <div style="font-size:16px; font-weight:900; color:#065f46;">${passRate}% <span style="font-size:9.5px; font-weight:700; color:#047857;">(${passedExams}/${filtered.length})</span></div>
+          </div>
+          <div style="padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; text-align:center;">
+            <div style="font-size:9.5px; font-weight:700; color:#475569;">Tertinggi / Terendah</div>
+            <div style="font-size:16px; font-weight:900; color:#0f172a;">${scores.length ? `${bestScore} / ${lowScore}` : '-'}</div>
+          </div>
+          <div style="padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; text-align:center;">
+            <div style="font-size:9.5px; font-weight:700; color:#b91c1c;">Perlu Pendampingan</div>
+            <div style="font-size:16px; font-weight:900; color:#991b1b;">${needAttList.length} <span style="font-size:10px; font-weight:700;">siswa</span></div>
+          </div>
+        </div>
+      `;
+
+      // Poin 6 & 7: Kotak Saran Perbaikan Otomatis + Footer Tindak Lanjut & Tanda Tangan
+      const top3Need = needAttList.slice(0, 3);
+      const footerHtml = `
+        <div class="pdf-keep-together" style="margin-top:12px; display:grid; grid-template-columns:1fr; gap:8px;">
+          <div style="padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
+            <div style="font-size:11.5px; font-weight:800; color:#92400e; margin-bottom:4px;">💡 Saran Perbaikan &amp; Rencana Aksi Kelas</div>
+            <ul style="margin:0; padding-left:16px; font-size:10.5px; color:#78350f; line-height:1.5;">
+              ${actionSuggestions.map(s => `<li style="margin-bottom:2px;">${s}</li>`).join('')}
+            </ul>
+          </div>
+          <div style="padding:10px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; display:flex; justify-content:space-between; gap:16px; align-items:flex-end;">
+            <div style="flex:1;">
+              <div style="font-size:11px; font-weight:800; color:#0f172a; margin-bottom:4px;">📝 Catatan Tindak Lanjut (3 Siswa Prioritas Pendampingan)</div>
+              ${top3Need.length > 0 ? `
+                <ol style="margin:0; padding-left:16px; font-size:10.5px; color:#334155; line-height:1.5;">
+                  ${top3Need.map(s => `<li><strong>${escapeHtml(s.name)}</strong> (Rata-rata: ${s.avg})${s.weakestSec ? ` &mdash; fokus: <em>${escapeHtml(s.weakestSec.nm)}</em> (${s.weakestSec.avg}%)` : ''}</li>`).join('')}
+                </ol>
+              ` : `<div style="font-size:10.5px; color:#047857; font-weight:700;">Seluruh siswa berada di atas kriteria pendampingan pada periode ini.</div>`}
+            </div>
+            <div style="width:170px; text-align:center; font-size:10px; color:#475569; flex-shrink:0;">
+              <div>Mengetahui / Evaluasi,</div>
+              <div style="height:36px;"></div>
+              <div style="border-top:1px solid #94a3b8; padding-top:3px; font-weight:800; color:#0f172a;">Sensei Pengampu</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return { headerHtml, kpiHtml, footerHtml };
+    }
+
+    async function exportChartAsImageOrPdf(cardId, filePrefix = 'Grafik_RakuTest', defaultFormat = 'PDF') {
+      const card = document.getElementById(cardId);
+      if (!card) return showAppToast('Elemen grafik tidak ditemukan.', 'ERROR');
+
+      currentPreviewChartFilePrefix = filePrefix;
+      currentPreviewChartModalZoom = 1;
+
+      const clone = card.cloneNode(true);
+      clone.classList.remove('fixed', 'inset-0', 'z-[75]', 'w-screen', 'h-screen', 'overflow-auto', 'rounded-none', 'p-6', 'shadow-2xl');
+      clone.querySelectorAll('button, select, input, .no-print').forEach(el => el.remove());
+      clone.querySelectorAll('.overflow-y-auto, .max-h-60, .max-h-72, .max-h-\\[340px\\], .max-h-\\[360px\\]').forEach(el => {
+        el.style.maxHeight = 'none';
+        el.style.overflow = 'visible';
+      });
+
+      // Terapkan 7 poin evaluasi khusus untuk unduhan Grafik Kelas
+      const isClassChart = cardId === 'senseiClassChartCard' || cardId === 'lobbyClassChartCard';
+      let reportInnerHtml = clone.outerHTML;
+      if (isClassChart) {
+        const extras = buildClassChartEvaluationExtrasHtml(cardId === 'lobbyClassChartCard');
+        reportInnerHtml = `${extras.headerHtml}${extras.kpiHtml}${clone.outerHTML}${extras.footerHtml}`;
+      }
+
+      currentPreviewChartReportHtml = reportInnerHtml;
+      currentPreviewChartDataUrl = '';
+
+      if (typeof html2canvas !== 'undefined') {
+        try {
+          const wrap = document.createElement('div');
+          wrap.style.position = 'fixed';
+          wrap.style.left = '-99999px';
+          wrap.style.top = '0';
+          wrap.style.width = `${Math.max(card.offsetWidth, 720)}px`;
+          wrap.style.padding = '16px';
+          wrap.style.background = '#ffffff';
+          wrap.innerHTML = reportInnerHtml;
+          document.body.appendChild(wrap);
+          const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+          document.body.removeChild(wrap);
+          currentPreviewChartDataUrl = canvas.toDataURL('image/png');
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      if (defaultFormat === 'PDF') {
+        downloadFromChartPreviewModal('PDF');
+        return;
+      }
+
+      const modal = document.getElementById('chartPreviewModal');
+      const img = document.getElementById('chartPreviewModalImg');
+      const title = document.getElementById('chartPreviewModalTitle');
+      const zLbl = document.getElementById('chartPreviewModalZoomLabel');
+      const imgWrap = document.getElementById('chartPreviewModalImageWrap');
+      if (title) title.textContent = `👁️ Pratinjau: ${filePrefix.replace(/_/g, ' ')}`;
+      if (img && currentPreviewChartDataUrl) img.src = currentPreviewChartDataUrl;
+      if (imgWrap) imgWrap.style.transform = 'scale(1)';
+      if (zLbl) zLbl.textContent = '100%';
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
     }
 
     function adjustChartPreviewModalZoom(delta) {
@@ -2705,9 +3159,13 @@
               padding: 0 !important;
             }
             /* Jangan biarkan judul bagian terpisah dari isinya di dasar halaman */
-            .a4-report-page .font-extrabold {
+            .a4-report-page h1, .a4-report-page h2, .a4-report-page h3, .a4-report-page .font-extrabold {
               break-after: avoid !important;
               page-break-after: avoid !important;
+            }
+            .a4-report-page .pdf-keep-together {
+              break-inside: avoid !important;
+              page-break-inside: avoid !important;
             }
             .a4-report-page svg {
               width: 100% !important;
@@ -3427,6 +3885,7 @@
       document.getElementById('profileStudentDob').textContent = student.dob || '-';
       document.getElementById('profileStudentAbsen').textContent = `#${student.absenNo || '-'}`;
 
+      checkAndShowAutoSaveBanner();
       renderStudentLobbyDashboard();
     }
 
@@ -3521,6 +3980,33 @@
       });
       renderSessionAveragePills('lobbyMySessionSummaryContainer', myFiltered);
 
+      // Hitung & tampilkan Badge Sesi Terlemah Otomatis untuk siswa
+      const weakBadge = document.getElementById('lobbyWeakestSessionBadge');
+      if (weakBadge) {
+        const secTotals = {};
+        myFiltered.forEach(r => {
+          (r.sectionBreakdown || []).forEach(sb => {
+            const cleanName = String(sb.label || sb.sectionId).replace(/^\d+\.\s*/, '').trim();
+            if (!secTotals[cleanName]) secTotals[cleanName] = { name: cleanName, sum: 0, cnt: 0 };
+            secTotals[cleanName].sum += Number(sb.percent) || 0;
+            secTotals[cleanName].cnt += 1;
+          });
+        });
+        const secList = Object.values(secTotals).map(x => ({ name: x.name, avg: Math.round(x.sum / x.cnt) }));
+        if (secList.length > 0) {
+          secList.sort((a, b) => a.avg - b.avg);
+          const weakest = secList[0];
+          document.getElementById('lobbyWeakestSessionName').textContent = weakest.name;
+          document.getElementById('lobbyWeakestSessionPct').textContent = `Rata-rata ${weakest.avg}%`;
+          document.getElementById('lobbyWeakestSessionAdvice').textContent = weakest.avg < 60
+            ? 'Prioritas utama: ulangi pembahasan soal salah pada sesi ini dan kerjakan latihan tambahan.'
+            : (weakest.avg < 80 ? 'Sudah cukup baik! Sedikit latihan lagi pada sesi ini akan mendongkrak skor akhir Anda.' : 'Pertahankan performa! Anda sudah kuat di hampir seluruh sesi.');
+          weakBadge.classList.remove('hidden');
+        } else {
+          weakBadge.classList.add('hidden');
+        }
+      }
+
       const classMode = document.getElementById('lobbyClassChartModeSelect')?.value || 'FINAL';
       const byDate = {};
       classFiltered.forEach(r => {
@@ -3556,8 +4042,56 @@
       syncAllStudentsSessionDropdown('lobbyAllStudentsSessionSelect', classFiltered);
       const sortAllMode = document.getElementById('lobbyAllStudentsSortSelect')?.value || 'SCORE_DESC';
       const sesAllSel = document.getElementById('lobbyAllStudentsSessionSelect')?.value || 'FOLLOW';
+      const calcAllMode = document.getElementById('lobbyAllStudentsCalcSelect')?.value || 'AVG';
       const effectiveAllMode = sesAllSel === 'FOLLOW' ? classMode : sesAllSel;
-      renderClassAllStudentsBarChart('lobbyClassAllStudentsChartContainer', clsName, classFiltered, sortAllMode, effectiveAllMode);
+      renderClassAllStudentsBarChart('lobbyClassAllStudentsChartContainer', clsName, classFiltered, sortAllMode, effectiveAllMode, calcAllMode);
+      // Render Leaderboard Top 5 Kelas jika diaktifkan oleh Sensei
+      const lbCard = document.getElementById('lobbyLeaderboardCard');
+      const lbList = document.getElementById('lobbyLeaderboardList');
+      const lbBadge = document.getElementById('lobbyLeaderboardClassBadge');
+      if (lbCard && lbList) {
+        if (appRules.showLeaderboardToStudents) {
+          lbCard.classList.remove('hidden');
+          if (lbBadge) lbBadge.textContent = clsName;
+          const parseDur = (durStr) => {
+            if (!durStr) return 999999;
+            const mMatch = String(durStr).match(/(\d+)\s*m/i);
+            const sMatch = String(durStr).match(/(\d+)\s*s/i);
+            const t = (mMatch ? parseInt(mMatch[1], 10) : 0) * 60 + (sMatch ? parseInt(sMatch[1], 10) : 0);
+            return t > 0 ? t : 999999;
+          };
+          const bestByNis = new Map();
+          classFiltered.forEach(r => {
+            const k = String(r.nis);
+            const prev = bestByNis.get(k);
+            if (!prev || Number(r.totalScore) > Number(prev.totalScore) || (Number(r.totalScore) === Number(prev.totalScore) && parseDur(r.durationStr) < parseDur(prev.durationStr))) {
+              bestByNis.set(k, r);
+            }
+          });
+          const top5 = Array.from(bestByNis.values()).sort((a, b) => {
+            const sDiff = (Number(b.totalScore) || 0) - (Number(a.totalScore) || 0);
+            if (sDiff !== 0) return sDiff;
+            return parseDur(a.durationStr) - parseDur(b.durationStr);
+          }).slice(0, 5);
+
+          lbList.innerHTML = top5.length === 0
+            ? `<div class="text-[11px] text-slate-500 italic">Belum ada data skor kelas pada filter ini.</div>`
+            : top5.map((r, i) => `
+              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-amber-200">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-black ${i === 0 ? 'text-amber-600' : 'text-slate-700'}">#${i + 1}</span>
+                  <span class="font-bold text-slate-900 truncate">${escapeHtml(r.studentName)}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 font-mono">
+                  <span class="text-[10px] text-slate-500">${escapeHtml(r.durationStr || '-')}</span>
+                  <span class="font-black text-emerald-800">${escapeHtml(r.totalScore)}</span>
+                </div>
+              </div>
+            `).join('');
+        } else {
+          lbCard.classList.add('hidden');
+        }
+      }
 
       const listContainer = document.getElementById('lobbyInlineHistoryListContainer');
       if (listContainer) {
@@ -3681,6 +4215,7 @@
             </div>
           </div>
           <div class="flex flex-wrap gap-1.5">${secBadges}</div>
+          ${r.senseiComment ? `<div class="p-2 rounded-lg bg-indigo-50/80 border border-indigo-200 text-[11px] text-indigo-950"><strong>💬 Catatan Sensei:</strong> ${escapeHtml(r.senseiComment)}</div>` : ''}
           <div class="flex flex-wrap gap-2 pt-1">
             <button type="button" onclick="openCertificateFromHistory('${escapeHtml(r.id)}')" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold cursor-pointer">
               🎓 Lihat Sertifikat
@@ -3884,14 +4419,23 @@
         return;
       }
 
+      const getShortSessionLabel = (rawLabel) => {
+        const clean = String(rawLabel || '').replace(/^\d+\.\s*/, '').trim();
+        const parenMatch = clean.match(/\(([^)]+)\)/);
+        if (parenMatch && parenMatch[1]) return parenMatch[1].trim();
+        return clean || String(rawLabel || '-');
+      };
+
       const secMap = {};
       resultsList.forEach(r => {
         (r.sectionBreakdown || []).forEach(sb => {
-          if (!secMap[sb.sectionId]) {
-            secMap[sb.sectionId] = { label: sb.label, sumPct: 0, cnt: 0 };
+          const shortName = getShortSessionLabel(sb.label || sb.sectionId);
+          const groupKey = shortName.toLowerCase().replace(/[^a-z0-9]+/g, '');
+          if (!secMap[groupKey]) {
+            secMap[groupKey] = { label: sb.label || shortName, shortName, sumPct: 0, cnt: 0 };
           }
-          secMap[sb.sectionId].sumPct += Number(sb.percent) || 0;
-          secMap[sb.sectionId].cnt += 1;
+          secMap[groupKey].sumPct += Number(sb.percent) || 0;
+          secMap[groupKey].cnt += 1;
         });
       });
 
@@ -3907,9 +4451,9 @@
             const avg = Math.round(e.sumPct / e.cnt);
             const color = SESSION_SERIES_COLORS[i % SESSION_SERIES_COLORS.length];
             return `
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-700">
-                <i style="background:${color}" class="w-2 h-2 rounded-full inline-block"></i>
-                <span>${escapeHtml(e.label.split('.')[0])}:</span>
+              <span title="${escapeHtml(e.label)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-700">
+                <i style="background:${color}" class="w-2 h-2 rounded-full inline-block shrink-0"></i>
+                <span>${escapeHtml(e.shortName)}:</span>
                 <strong class="text-slate-900">${avg}%</strong>
               </span>
             `;
@@ -3956,7 +4500,7 @@
         <text x="${padL - 5}" y="${padT + plotH / 2 + 3}" text-anchor="end" font-size="9" fill="#64748b">${Math.round(maxVal / 2)}</text>
         <text x="${padL - 5}" y="${padT + plotH}" text-anchor="end" font-size="9" fill="#64748b">0</text>
         <line x1="${padL}" y1="${targetY}" x2="${W - padR}" y2="${targetY}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" />
-        <text x="${W - padR}" y="${targetY - 3}" text-anchor="end" font-size="8.5" font-weight="bold" fill="#b45309">Target: ${targetVal}${isSectionMode ? '%' : ''}</text>
+        <text x="${padL + 4}" y="${targetY - 5}" text-anchor="start" font-size="8.5" font-weight="bold" fill="#b45309">Target: ${targetVal}${isSectionMode ? '%' : ''}</text>
       `;
 
       let seriesSvg = '';
@@ -3995,20 +4539,18 @@
           seriesSvg += `<polyline fill="none" stroke="${mainColor}" stroke-width="2.5" points="${coords.map(c => `${c.x},${c.y}`).join(' ')}" />`;
         }
         coords.forEach(c => {
-          seriesSvg += `
-            <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="${mainColor}" stroke="#ffffff" stroke-width="1.5" />
-            <text x="${c.x}" y="${c.y - 8}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">${c.val}${isSectionMode ? '%' : ''}</text>
-          `;
+          seriesSvg += `<circle cx="${c.x}" cy="${c.y}" r="4" fill="${mainColor}" stroke="#ffffff" stroke-width="1.5" />`;
+          seriesSvg += `<text x="${c.x}" y="${c.y - 8}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">${c.val}${isSectionMode ? '%' : ''}</text>`;
         });
       }
 
       const xLabelsSvg = points.map((p, i) => `
-        <text x="${getX(i)}" y="${H - 14}" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155">${escapeHtml(p.label)}</text>
-        <text x="${getX(i)}" y="${H - 4}" text-anchor="middle" font-size="7.5" fill="#64748b">${escapeHtml(p.subLabel || '')}</text>
+        <text x="${getX(i)}" y="${H - 16}" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#334155">${escapeHtml(p.label || '')}</text>
+        <text x="${getX(i)}" y="${H - 6}" text-anchor="middle" font-size="7.5" fill="#64748b">${escapeHtml(p.subLabel || '')}</text>
       `).join('');
 
       container.innerHTML = `
-        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto overflow-visible">
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-w-full" style="min-width: 300px;">
           ${gridSvg}
           ${seriesSvg}
           ${xLabelsSvg}
@@ -4016,7 +4558,7 @@
       `;
     }
 
-    function renderClassAllStudentsBarChart(containerId, clsFilter, filteredResults, sortMode = 'SCORE_DESC', metricMode = 'FINAL') {
+    function renderClassAllStudentsBarChart(containerId, clsFilter, filteredResults, sortMode = 'SCORE_DESC', metricMode = 'FINAL', calcMode = 'AVG') {
       const container = document.getElementById(containerId);
       if (!container) return;
 
@@ -4030,13 +4572,11 @@
         return total > 0 ? total : 999999;
       };
 
-      const latestByNis = new Map();
+      const resultsByNis = new Map();
       (filteredResults || []).forEach(r => {
         const key = String(r.nis);
-        const existing = latestByNis.get(key);
-        if (!existing || new Date(r.date) >= new Date(existing.date)) {
-          latestByNis.set(key, r);
-        }
+        if (!resultsByNis.has(key)) resultsByNis.set(key, []);
+        resultsByNis.get(key).push(r);
       });
 
       const roster = clsFilter && clsFilter !== 'ALL'
@@ -4063,35 +4603,66 @@
       }
 
       const items = roster.map(st => {
-        const res = latestByNis.get(String(st.nis));
+        const stResults = (resultsByNis.get(String(st.nis)) || []).slice();
         let score = 0;
         let hasScore = false;
         let durationSec = 999999;
         let sessionScores = [];
-        if (res) {
+        let examCount = 0;
+        let trendDiff = 0;
+
+        if (stResults.length > 0) {
           hasScore = true;
-          durationSec = parseDurationToSeconds(res.durationStr);
+          examCount = stResults.length;
+          // Urutkan dari tanggal terbaru untuk mode Ujian Terakhir
+          stResults.sort((a, b) => new Date(b.date) - new Date(a.date));
+          const latestRes = stResults[0];
+          const firstRes = stResults[stResults.length - 1];
+          if (stResults.length >= 2) {
+            trendDiff = (Number(latestRes.totalScore) || 0) - (Number(firstRes.totalScore) || 0);
+          }
+          const sourceList = calcMode === 'LATEST' ? [latestRes] : stResults;
+
+          durationSec = Math.round(
+            sourceList.reduce((acc, r) => acc + parseDurationToSeconds(r.durationStr), 0) / sourceList.length
+          );
+
           if (isAllSessionsMode) {
-            const breakdown = res.sectionBreakdown || [];
-            if (breakdown.length > 0) {
-              sessionScores = allSessionDefs.map((def, sIdx) => {
-                const found = breakdown.find(sb => sb.sectionId === def.id);
-                return {
-                  id: def.id,
-                  label: def.label,
-                  percent: found ? Number(found.percent) || 0 : 0,
-                  color: SESSION_SERIES_COLORS[sIdx % SESSION_SERIES_COLORS.length],
-                  hasData: Boolean(found)
-                };
+            sessionScores = allSessionDefs.map((def, sIdx) => {
+              let sum = 0;
+              let cnt = 0;
+              sourceList.forEach(r => {
+                const found = (r.sectionBreakdown || []).find(sb => sb.sectionId === def.id);
+                if (found) {
+                  sum += Number(found.percent) || 0;
+                  cnt += 1;
+                }
               });
-              const valid = sessionScores.filter(s => s.hasData);
-              score = valid.length > 0 ? Math.round(valid.reduce((acc, s) => acc + s.percent, 0) / valid.length) : 0;
-            }
+              return {
+                id: def.id,
+                label: def.label,
+                percent: cnt > 0 ? Math.round(sum / cnt) : 0,
+                color: SESSION_SERIES_COLORS[sIdx % SESSION_SERIES_COLORS.length],
+                hasData: cnt > 0
+              };
+            });
+            const valid = sessionScores.filter(s => s.hasData);
+            score = valid.length > 0 ? Math.round(valid.reduce((acc, s) => acc + s.percent, 0) / valid.length) : 0;
           } else if (targetSecId) {
-            const sec = (res.sectionBreakdown || []).find(s => s.sectionId === targetSecId);
-            score = sec ? Number(sec.percent) || 0 : 0;
+            let sum = 0;
+            let cnt = 0;
+            sourceList.forEach(r => {
+              const sec = (r.sectionBreakdown || []).find(s => s.sectionId === targetSecId);
+              if (sec) {
+                sum += Number(sec.percent) || 0;
+                cnt += 1;
+              }
+            });
+            score = cnt > 0 ? Math.round(sum / cnt) : 0;
           } else {
-            score = Number(res.totalScore) || 0;
+            score = Math.round(
+              sourceList.reduce((acc, r) => acc + (Number(r.totalScore) || 0), 0) / sourceList.length
+            );
           }
         }
         return {
@@ -4099,6 +4670,8 @@
           absenNo: Number(st.absenNo) || 999,
           name: st.name || 'Siswa',
           score,
+          examCount,
+          trendDiff,
           durationSec,
           hasScore,
           sessionScores
@@ -4135,12 +4708,19 @@
       });
 
       if (isAllSessionsMode && allSessionDefs.length > 0) {
+        const getShortSessionLabel = (rawLabel) => {
+          const clean = String(rawLabel || '').replace(/^\d+\.\s*/, '').trim();
+          const parenMatch = clean.match(/\(([^)]+)\)/);
+          if (parenMatch && parenMatch[1]) return parenMatch[1].trim();
+          return clean || String(rawLabel || '-');
+        };
+
         const legendHtml = `
           <div class="flex flex-wrap gap-1.5 pb-2 mb-1 border-b border-slate-200">
             ${allSessionDefs.map((def, i) => `
-              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">
-                <i style="background:${SESSION_SERIES_COLORS[i % SESSION_SERIES_COLORS.length]}" class="w-2 h-2 rounded-full inline-block"></i>
-                <span>${escapeHtml(def.label.split('.')[0])}</span>
+              <span title="${escapeHtml(def.label)}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">
+                <i style="background:${SESSION_SERIES_COLORS[i % SESSION_SERIES_COLORS.length]}" class="w-2 h-2 rounded-full inline-block shrink-0"></i>
+                <span>${escapeHtml(getShortSessionLabel(def.label))}</span>
               </span>
             `).join('')}
           </div>
@@ -4150,28 +4730,22 @@
           <div class="w-full space-y-2 max-h-72 overflow-y-auto pr-1">
             ${legendHtml}
             ${items.map(it => `
-              <div class="p-2 rounded-xl bg-white border border-slate-200 space-y-1 text-[11px]">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="truncate font-extrabold text-slate-800" title="Rank #${it.rankNo} ${escapeHtml(it.name)}">
-                    #${it.rankNo} ${escapeHtml(it.name)}
-                  </span>
-                  <span class="font-mono font-black ${it.hasScore ? 'text-slate-900' : 'text-slate-400'}">
-                    ${it.hasScore ? `Rata-rata: ${it.score}%` : '-'}
-                  </span>
+              <div class="p-2 rounded-xl bg-white border border-slate-200 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                  <span class="font-bold text-slate-900 truncate">#${it.rankNo} ${escapeHtml(it.name)}</span>
+                  <span class="font-mono font-extrabold text-slate-800 shrink-0">${it.hasScore ? `${it.score}%` : '-'}</span>
                 </div>
-                ${it.hasScore && it.sessionScores.length > 0 ? `
-                  <div class="space-y-1 pt-0.5">
-                    ${it.sessionScores.map(ss => `
-                      <div class="flex items-center gap-2 text-[10px]">
-                        <span class="w-20 truncate text-slate-600 font-semibold">${escapeHtml(ss.label.split('.')[0])}</span>
-                        <div class="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden">
-                          <div style="width:${ss.hasData ? ss.percent : 0}%; background:${ss.color}" class="h-full rounded-full transition-all duration-300"></div>
-                        </div>
-                        <span class="w-9 text-right font-mono font-bold text-slate-800">${ss.hasData ? `${ss.percent}%` : '-'}</span>
+                <div class="space-y-1">
+                  ${(it.sessionScores || []).map(ss => `
+                    <div class="flex items-center gap-1.5 text-[10px]">
+                      <span class="w-20 truncate text-slate-600">${escapeHtml(getShortSessionLabel(ss.label))}</span>
+                      <div class="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div style="width:${ss.hasData ? Math.max(0, Math.min(100, ss.percent)) : 0}%; background:${ss.color}" class="h-full rounded-full"></div>
                       </div>
-                    `).join('')}
-                  </div>
-                ` : `<div class="text-[10px] text-slate-400 italic">Belum ada data sesi ujian.</div>`}
+                      <span class="w-8 text-right font-mono font-bold text-slate-700">${ss.hasData ? `${ss.percent}%` : '-'}</span>
+                    </div>
+                  `).join('')}
+                </div>
               </div>
             `).join('')}
           </div>
@@ -4179,21 +4753,50 @@
         return;
       }
 
+      const targets = getClassEvaluationTargets(clsFilter && clsFilter !== 'ALL' ? clsFilter : '');
+      const targetLineScore = (isSecMetric || isAllSessionsMode) ? 80 : (Number(targets.targetScore) || 200);
+      const targetLinePct = Math.max(0, Math.min(100, Math.round((targetLineScore / maxVal) * 100)));
+
       container.innerHTML = `
         <div class="w-full space-y-1.5 max-h-60 overflow-y-auto pr-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1 mb-1 border-b border-slate-200 text-[10px] text-slate-600">
+            <div class="flex flex-wrap items-center gap-2 font-bold">
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block"></i> &ge; ${targetLineScore} (Target)</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></i> Mendekati</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-rose-600 inline-block"></i> Di Bawah Aman</span>
+            </div>
+            <span class="font-bold text-slate-500">Garis putus-putus = Target</span>
+          </div>
           ${items.map(it => {
             const pct = Math.max(0, Math.min(100, Math.round((it.score / maxVal) * 100)));
+            const nearThreshold = (isSecMetric || isAllSessionsMode) ? 65 : Math.max(10, targetLineScore - 25);
+            const barColorCls = !it.hasScore
+              ? 'bg-slate-300'
+              : it.score >= targetLineScore
+                ? 'bg-emerald-600'
+                : it.score >= nearThreshold
+                  ? 'bg-amber-500'
+                  : 'bg-rose-600';
+            let trendHtml = '';
+            if (it.hasScore && it.examCount >= 2) {
+              if (it.trendDiff > 0) trendHtml = `<span class="text-emerald-700 font-extrabold">+${it.trendDiff}▲</span>`;
+              else if (it.trendDiff < 0) trendHtml = `<span class="text-rose-600 font-extrabold">${it.trendDiff}▼</span>`;
+              else trendHtml = `<span class="text-slate-400 font-bold">0=</span>`;
+            }
             return `
               <div class="flex items-center gap-2 text-[11px]">
                 <span class="w-28 sm:w-36 truncate font-bold text-slate-800" title="Rank #${it.rankNo} ${escapeHtml(it.name)}">
                   #${it.rankNo} ${escapeHtml(it.name)}
                 </span>
-                <div class="flex-1 h-4 rounded-full bg-slate-200 overflow-hidden">
-                  <div style="width:${it.hasScore ? pct : 0}%" class="h-full rounded-full ${it.hasScore ? 'bg-emerald-600' : 'bg-slate-300'} transition-all duration-300"></div>
+                <div class="relative flex-1 h-4 rounded-full bg-slate-200 overflow-hidden">
+                  <div style="width:${it.hasScore ? pct : 0}%" class="h-full rounded-full ${barColorCls} transition-all duration-300"></div>
+                  <div style="left:${targetLinePct}%" class="absolute top-0 bottom-0 border-l-2 border-dashed border-amber-700/80 pointer-events-none"></div>
                 </div>
-                <span class="w-12 text-right font-mono font-extrabold ${it.hasScore ? 'text-slate-900' : 'text-slate-400'}">
-                  ${it.hasScore ? it.score + (isSecMetric ? '%' : '') : '-'}
-                </span>
+                <div class="w-28 text-right font-mono text-[10px] shrink-0 whitespace-nowrap">
+                  ${it.hasScore
+                    ? `<strong class="text-slate-900 text-[11px]">${it.score}${isSecMetric ? '%' : ''}</strong> <span class="text-slate-500">(${it.examCount}x)</span> ${trendHtml}`
+                    : `<span class="text-slate-400 font-bold">-</span>`}
+                </div>
               </div>
             `;
           }).join('')}
@@ -4272,6 +4875,21 @@
 
       if (!pkt) {
         return showAppToast(`Kode Paket "${rawCode}" tidak ditemukan atau sedang disembunyikan oleh Sensei.`, 'ERROR');
+      }
+
+      // Validasi Jadwal Buka-Tutup Kode Paket (openAt & closeAt)
+      const nowMs = Date.now();
+      if (pkt.openAt) {
+        const openMs = new Date(pkt.openAt).getTime();
+        if (!isNaN(openMs) && nowMs < openMs) {
+          return showAppToast(`Kode Paket "${rawCode}" belum dibuka. Jadwal mulai: ${String(pkt.openAt).replace('T', ' ')}.`, 'ERROR');
+        }
+      }
+      if (pkt.closeAt) {
+        const closeMs = new Date(pkt.closeAt).getTime();
+        if (!isNaN(closeMs) && nowMs > closeMs) {
+          return showAppToast(`Kode Paket "${rawCode}" sudah ditutup. Batas akhir: ${String(pkt.closeAt).replace('T', ' ')}.`, 'ERROR');
+        }
       }
 
       const path = pkt.path;
@@ -4907,6 +5525,7 @@
     function selectSingleChoiceAnswer(qId, val) {
       if (!activeExam) return;
       activeExam.answers[qId] = val;
+      saveActiveExamProgress();
       renderCurrentExamSlide();
     }
 
@@ -4916,6 +5535,7 @@
         activeExam.answers[qId] = {};
       }
       activeExam.answers[qId][part] = val;
+      saveActiveExamProgress();
       renderCurrentExamSlide();
     }
 
@@ -4925,13 +5545,77 @@
       if (cur.length >= 4 || cur.includes(optNum)) return;
       cur.push(optNum);
       activeExam.answers[qId] = cur;
+      saveActiveExamProgress();
       renderCurrentExamSlide();
     }
 
     function resetSusunKalimatAnswer(qId) {
       if (!activeExam) return;
       activeExam.answers[qId] = [];
+      saveActiveExamProgress();
       renderCurrentExamSlide();
+    }
+
+    // ==================== AUTO-SAVE JAWABAN REAL-TIME ====================
+    function saveActiveExamProgress() {
+      if (!activeExam || activeExam.status !== 'RUNNING' || !activeStudent) return;
+      try {
+        const snapshot = {
+          nis: activeStudent.nis,
+          savedAt: new Date().toISOString(),
+          exam: activeExam
+        };
+        localStorage.setItem(STORAGE_KEYS.AUTOSAVE_EXAM, JSON.stringify(snapshot));
+      } catch (e) {}
+    }
+
+    function clearActiveExamProgress() {
+      try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE_EXAM); } catch (e) {}
+      document.getElementById('autoSaveResumeBanner')?.classList.add('hidden');
+    }
+
+    function checkAndShowAutoSaveBanner() {
+      const banner = document.getElementById('autoSaveResumeBanner');
+      const desc = document.getElementById('autoSaveResumeDesc');
+      if (!banner || !activeStudent) return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
+        if (!raw) { banner.classList.add('hidden'); return; }
+        const snap = JSON.parse(raw);
+        if (!snap || String(snap.nis) !== String(activeStudent.nis) || !snap.exam || snap.exam.status !== 'RUNNING') {
+          banner.classList.add('hidden');
+          return;
+        }
+        const mins = Math.floor((snap.exam.remainingSeconds || 0) / 60);
+        if (desc) desc.textContent = `Paket: ${snap.exam.packetCode || snap.exam.path} • Sisa waktu ±${mins} menit.`;
+        banner.classList.remove('hidden');
+      } catch (e) {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function resumeAutoSavedExam() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
+        if (!raw) return;
+        const snap = JSON.parse(raw);
+        if (!snap || !snap.exam) return;
+        activeExam = snap.exam;
+        document.getElementById('compactExamTitle').textContent = `${getPathDisplayName(activeExam.path)} (${activeExam.packetCode})`;
+        document.getElementById('compactStudentInfo').textContent = `${activeStudent.name} (${activeStudent.nis})`;
+        document.getElementById('oneWayBadge')?.classList.toggle('hidden', !activeExam.oneWay);
+        switchMainView('viewExam');
+        renderCurrentExamSlide();
+        startExamCountdownTimer();
+        showAppToast('Ujian berhasil dilanjutkan dari simpanan otomatis!', 'SUCCESS');
+      } catch (e) {
+        showAppToast('Gagal memulihkan data ujian otomatis.', 'ERROR');
+      }
+    }
+
+    function discardAutoSavedExam() {
+      clearActiveExamProgress();
+      showAppToast('Simpanan ujian otomatis dihapus.', 'INFO');
     }
 
     function renderExamSidebarNavigation() {
@@ -5329,15 +6013,53 @@
         syncedToServer: false
       };
 
-      examResults.push(resultRecord);
-      saveAllToLocalStorage();
-      furiganaVisible = true;
-      resultViewReturnTarget = 'LOBBY';
-      renderResultCertificateView(resultRecord);
-      switchMainView('viewResult');
+      // Isi otomatis catatan evaluasi Sensei saat siswa selesai ujian
+      resultRecord.senseiComment = buildAutoSenseiCommentText(resultRecord);
 
+      examResults.push(resultRecord);
+      clearActiveExamProgress();
+      saveAllToLocalStorage();
+      renderResultCertificateView(resultRecord);
+      // Render pembahasan langsung di bawah sertifikat (dengan filter Cepat)
+      filterImmediateResultReview('ALL');
+      switchMainView('viewResult');
       if (canSyncToServer()) {
         syncSingleResultToServer(resultRecord, true);
+      }
+    }
+
+    function filterImmediateResultReview(mode = 'ALL') {
+      const immediateWrap = document.getElementById('resultImmediateReviewList');
+      if (!immediateWrap || !currentDisplayedResultRecord) return;
+      const details = Array.isArray(currentDisplayedResultRecord.questionDetails) ? currentDisplayedResultRecord.questionDetails : [];
+      const correctCnt = details.filter(d => d.isCorrect).length;
+      const wrongCnt = details.length - correctCnt;
+
+      const btnAll = document.getElementById('immRevFilterAll');
+      const btnWrong = document.getElementById('immRevFilterWrong');
+      const btnCorrect = document.getElementById('immRevFilterCorrect');
+      if (btnAll) {
+        btnAll.textContent = `Semua (${details.length})`;
+        btnAll.className = mode === 'ALL' ? 'px-2.5 py-1 rounded-lg bg-indigo-700 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-200 font-bold cursor-pointer';
+      }
+      if (btnWrong) {
+        btnWrong.textContent = `Salah Saja (${wrongCnt})`;
+        btnWrong.className = mode === 'WRONG' ? 'px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg bg-white text-rose-700 border border-rose-200 font-bold cursor-pointer';
+      }
+      if (btnCorrect) {
+        btnCorrect.textContent = `Benar Saja (${correctCnt})`;
+        btnCorrect.className = mode === 'CORRECT' ? 'px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200 font-bold cursor-pointer';
+      }
+
+      const filtered = details.filter(d => {
+        if (mode === 'WRONG') return !d.isCorrect;
+        if (mode === 'CORRECT') return d.isCorrect;
+        return true;
+      });
+      if (filtered.length === 0) {
+        immediateWrap.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">Tidak ada butir soal pada kategori filter ini.</div>`;
+      } else {
+        immediateWrap.innerHTML = filtered.map(d => buildReviewQuestionCardHtml(d)).join('');
       }
     }
 
@@ -5435,6 +6157,25 @@
         const photoCol = document.getElementById('certPhotoSectionCol');
         if (photoCol) photoCol.classList.toggle('hidden', certCfg.showPhoto === false);
 
+        // Muat otomatis foto siswa dari data siswa (studentList) jika tersedia
+        const matchedStudent = studentList.find(s => String(s.nis) === String(rec.nis));
+        const studentPhotoRaw = (matchedStudent && matchedStudent.photoUrl) ? String(matchedStudent.photoUrl).trim() : (rec.photoUrl ? String(rec.photoUrl).trim() : '');
+        const certPhotoImg = document.getElementById('certCandidatePhotoImg');
+        const certPhotoPh = document.getElementById('certCandidatePhotoPlaceholder');
+        if (certPhotoImg && certPhotoPh) {
+          if (studentPhotoRaw) {
+            certPhotoImg.dataset.fallbackStep = '0';
+            certPhotoImg.onerror = () => handleDriveImageError(certPhotoImg, studentPhotoRaw);
+            certPhotoImg.src = normalizeMediaUrlForDisplay(studentPhotoRaw, 'IMAGE');
+            certPhotoImg.classList.remove('hidden');
+            certPhotoPh.classList.add('hidden');
+          } else {
+            certPhotoImg.src = '';
+            certPhotoImg.classList.add('hidden');
+            certPhotoPh.classList.remove('hidden');
+          }
+        }
+
         // Isi Identitas Peserta (NIS, Nama, Kelas tanpa No. Absen, Tgl Lahir, Tanggal & Durasi Ujian)
         const setText = (id, val) => {
           const el = document.getElementById(id);
@@ -5505,6 +6246,18 @@
           setText('certLeftSignName', certCfg.leftSignName || '-');
           setText('certRightSignRole', certCfg.rightSignRole || 'Kepala Lembaga');
           setText('certRightSignName', certCfg.rightSignName || '-');
+        }
+
+        // Catatan Evaluasi Sensei pada Sertifikat
+        const commentBox = document.getElementById('certSenseiCommentBox');
+        const commentText = document.getElementById('certSenseiCommentText');
+        if (commentBox && commentText) {
+          if (rec.senseiComment && String(rec.senseiComment).trim()) {
+            commentText.textContent = rec.senseiComment;
+            commentBox.classList.remove('hidden');
+          } else {
+            commentBox.classList.add('hidden');
+          }
         }
       }
 
@@ -5824,6 +6577,9 @@
 
       tbody.innerHTML = filtered.map(st => {
         const isActive = String(st.status || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+        const thumbHtml = st.photoUrl
+          ? `<img src="${escapeHtml(normalizeMediaUrlForDisplay(st.photoUrl, 'IMAGE'))}" onerror="handleDriveImageError(this, '${escapeHtml(st.photoUrl)}')" referrerpolicy="no-referrer" alt="Foto" class="w-7 h-7 rounded-full object-cover border border-slate-300 shrink-0" />`
+          : `<span class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 text-[10px] font-bold flex items-center justify-center shrink-0">👤</span>`;
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3">
@@ -5831,22 +6587,45 @@
                 class="w-14 rounded-lg border border-slate-300 px-1.5 py-1 text-center font-mono font-bold text-xs" />
             </td>
             <td class="py-2 px-3 font-mono font-bold text-slate-800">${escapeHtml(st.nis)}</td>
-            <td class="py-2 px-3 font-bold text-slate-900">${escapeHtml(st.name)}</td>
-            <td class="py-2 px-3 font-mono text-slate-600">${escapeHtml(st.dob || '-')}</td>
-            <td class="py-2 px-3 font-semibold text-emerald-900">${escapeHtml(st.className)}</td>
-            <td class="py-2 px-3">
-              <button type="button" onclick="toggleStudentStatusBySensei('${escapeHtml(st.nis)}')"
-                class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cursor-pointer ${isActive ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-rose-100 text-rose-800 border border-rose-300'}">
-                ${isActive ? 'AKTIF' : 'NONAKTIF'}
-              </button>
+            <td class="py-2 px-3 font-bold text-slate-900">
+              <div class="flex items-center gap-2">${thumbHtml}<span>${escapeHtml(st.name)}</span></div>
             </td>
-            <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
-              <button type="button" onclick="editStudentBySensei('${escapeHtml(st.nis)}')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold cursor-pointer">✏️</button>
-              <button type="button" onclick="deleteStudentBySensei('${escapeHtml(st.nis)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer">🗑️</button>
+            <td class="py-2 px-3 font-mono text-slate-600">${escapeHtml(st.dob || '-')}</td>
+            <td class="py-2 px-3 font-semibold text-slate-700">${escapeHtml(st.className || '-')}</td>
+            <td class="py-2 px-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${isActive ? 'AKTIF' : 'NONAKTIF'}
+              </span>
+            </td>
+            <td class="py-2 px-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="editStudentBySensei('${escapeHtml(st.nis)}')" title="Edit Siswa" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer">✏️</button>
+              <button type="button" onclick="toggleStudentStatusBySensei('${escapeHtml(st.nis)}')" title="${isActive ? 'Nonaktifkan' : 'Aktifkan'}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold cursor-pointer">${isActive ? '⏸️' : '▶️'}</button>
+              <button type="button" onclick="deleteStudentBySensei('${escapeHtml(st.nis)}')" title="Hapus Siswa" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer">🗑️</button>
             </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function handleStudentPhotoFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (file.size > 500 * 1024) {
+        event.target.value = '';
+        return showAppToast('Ukuran foto siswa terlalu besar (maks. 500 KB untuk upload langsung). Gunakan link Google Drive.', 'ERROR');
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const inp = document.getElementById('senseiStudentPhotoUrlInput');
+        if (inp) inp.value = e.target.result || '';
+        showAppToast(`Foto "${file.name}" berhasil dimuat! Klik Simpan Siswa.`, 'SUCCESS');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearStudentPhotoInput() {
+      const inp = document.getElementById('senseiStudentPhotoUrlInput');
+      if (inp) inp.value = '';
     }
 
     function saveStudentBySensei() {
@@ -5856,6 +6635,7 @@
       const name = (document.getElementById('senseiStudentNameInput')?.value || '').trim();
       const dob = (document.getElementById('senseiStudentDobInput')?.value || '').trim();
       const className = normalizeClassName(document.getElementById('senseiStudentClassInput')?.value || '');
+      const photoUrl = (document.getElementById('senseiStudentPhotoUrlInput')?.value || '').trim();
 
       if (!nis || !name || !className) {
         return showAppToast('NIS, Nama Lengkap, dan Kelas wajib diisi.', 'ERROR');
@@ -5876,6 +6656,7 @@
             name,
             dob: dob || studentList[idx].dob || '2005-01-01',
             className,
+            photoUrl,
             absenNo: hasManualAbsen ? absenVal : studentList[idx].absenNo,
             customAbsen: hasManualAbsen
           };
@@ -5888,6 +6669,7 @@
           name,
           dob: dob || '2005-01-01',
           className,
+          photoUrl,
           status: 'AKTIF'
         });
       }
@@ -5911,6 +6693,8 @@
       document.getElementById('senseiStudentNameInput').value = st.name;
       document.getElementById('senseiStudentDobInput').value = st.dob || '';
       document.getElementById('senseiStudentClassInput').value = normalizeClassName(st.className);
+      const photoInp = document.getElementById('senseiStudentPhotoUrlInput');
+      if (photoInp) photoInp.value = st.photoUrl || '';
       document.getElementById('senseiStudentCancelEditBtn')?.classList.remove('hidden');
     }
 
@@ -5921,6 +6705,8 @@
       document.getElementById('senseiStudentNameInput').value = '';
       document.getElementById('senseiStudentDobInput').value = '';
       document.getElementById('senseiStudentClassInput').value = '';
+      const photoInp = document.getElementById('senseiStudentPhotoUrlInput');
+      if (photoInp) photoInp.value = '';
       document.getElementById('senseiStudentCancelEditBtn')?.classList.add('hidden');
     }
 
@@ -6038,7 +6824,7 @@
       const stuMode = document.getElementById('senseiStudentChartModeSelect')?.value || 'FINAL';
       const stuPoints = filtered.map(r => ({
         label: String(r.date || '').slice(5, 10),
-        subLabel: r.studentName ? String(r.studentName).split(' ')[0] : (r.packetCode || r.path),
+        subLabel: r.packetCode || r.path,
         value: Number(r.totalScore) || 0,
         sections: (r.sectionBreakdown || []).map(sb => ({
           sectionId: sb.sectionId,
@@ -6089,9 +6875,9 @@
       syncAllStudentsSessionDropdown('senseiAllStudentsSessionSelect', filtered);
       const sortAllMode = document.getElementById('senseiAllStudentsSortSelect')?.value || 'SCORE_DESC';
       const sesAllSel = document.getElementById('senseiAllStudentsSessionSelect')?.value || 'FOLLOW';
+      const calcAllMode = document.getElementById('senseiAllStudentsCalcSelect')?.value || 'AVG';
       const effectiveAllMode = sesAllSel === 'FOLLOW' ? clsMode : sesAllSel;
-      renderClassAllStudentsBarChart('senseiClassAllStudentsChartContainer', selectedClass, filtered, sortAllMode, effectiveAllMode);
-
+      renderClassAllStudentsBarChart('senseiClassAllStudentsChartContainer', selectedClass, filtered, sortAllMode, effectiveAllMode, calcAllMode);
       renderWrongQuestionsAnalysis(filtered);
 
       const thead = document.getElementById('senseiRecapTableHead');
@@ -6159,7 +6945,23 @@
         rankByResultId.set(String(r.id), idx + 1);
       });
 
-      const sorted = filtered.slice().sort((a, b) => {
+      // Hitung indikator selisih skor dibanding ujian sebelumnya (berdasarkan NIS & tanggal)
+      const deltaByResultId = new Map();
+      const historyByNis = {};
+      examResults.forEach(r => {
+        const k = String(r.nis || '').trim();
+        if (!k) return;
+        if (!historyByNis[k]) historyByNis[k] = [];
+        historyByNis[k].push(r);
+      });
+      Object.values(historyByNis).forEach(list => {
+        list.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+        for (let i = 1; i < list.length; i++) {
+          deltaByResultId.set(String(list[i].id), (Number(list[i].totalScore) || 0) - (Number(list[i - 1].totalScore) || 0));
+        }
+      });
+
+      const baseSorted = filtered.slice().sort((a, b) => {
         if (sortOrder === 'DATE_ASC') return String(a.date || '').localeCompare(String(b.date || ''));
         if (sortOrder === 'ABSEN_ASC') {
           if (selectedClass === 'ALL') {
@@ -6176,6 +6978,14 @@
         if (sortOrder === 'SCORE_ASC') return (Number(a.totalScore) || 0) - (Number(b.totalScore) || 0);
         return String(b.date || '').localeCompare(String(a.date || ''));
       });
+
+      const sorted = isRecapNeedAttentionOnly
+        ? baseSorted.filter(r => {
+            const checkDrop = appRules.attentionCheckScoreDrop !== false;
+            const isDropped = checkDrop && deltaByResultId.has(String(r.id)) && deltaByResultId.get(String(r.id)) < 0;
+            return !r.passed || isDropped;
+          })
+        : baseSorted;
 
       // Hitung jumlah ujian per NIS pada filter aktif untuk mendeteksi ujian ganda
       const attemptCountByNis = {};
@@ -6206,6 +7016,13 @@
           ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold">⚠️ Ganda (${attemptCountByNis[nisKey]}x)</span>`
           : '';
         const rankNo = rankByResultId.get(String(r.id)) || '-';
+        const deltaVal = deltaByResultId.has(String(r.id)) ? deltaByResultId.get(String(r.id)) : null;
+        let deltaBadge = '';
+        if (deltaVal !== null) {
+          if (deltaVal > 0) deltaBadge = `<div class="text-[10px] font-extrabold text-emerald-700">+${deltaVal} ▲</div>`;
+          else if (deltaVal < 0) deltaBadge = `<div class="text-[10px] font-extrabold text-rose-600">${deltaVal} ▼</div>`;
+          else deltaBadge = `<div class="text-[10px] font-bold text-slate-400">0 =</div>`;
+        }
 
         rowsHtml.push(`
           <tr class="hover:bg-slate-50 ${isDuplicate ? 'bg-amber-50/40' : ''}">
@@ -6223,13 +7040,18 @@
               <div class="font-mono text-[10px] text-slate-500">${escapeHtml(r.packetCode || r.volume || '-')}</div>
             </td>
             ${secCellsHtml}
-            <td class="py-2.5 px-3 text-center font-black text-slate-900 text-sm whitespace-nowrap">${escapeHtml(r.totalScore)}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <div class="font-black text-slate-900 text-sm">${escapeHtml(r.totalScore)}</div>
+              ${deltaBadge}
+            </td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap">
               <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${r.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
                 ${r.passed ? 'LULUS' : 'TIDAK'}
               </span>
             </td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="openSenseiCommentModal('${escapeHtml(r.id)}')" title="Beri Catatan / Feedback Sensei" class="px-2 py-1 rounded-lg ${r.senseiComment ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200'} border font-bold cursor-pointer">💬</button>
+              <button type="button" onclick="printStudentProgressReportPdf('${escapeHtml(r.nis)}')" title="Cetak Rapor Perkembangan Siswa (PDF)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold cursor-pointer">📄</button>
               <button type="button" onclick="openCertificateFromHistory('${escapeHtml(r.id)}')" title="Lihat Sertifikat" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold cursor-pointer">🎓</button>
               <button type="button" onclick="openExamReviewById('${escapeHtml(r.id)}')" title="Tinjau Soal Ujian yang Dikerjakan" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold cursor-pointer">📖</button>
               <button type="button" onclick="openEditResultDateModal('${escapeHtml(r.id)}')" title="Edit Tanggal" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer">📅</button>
@@ -6465,18 +7287,24 @@
       const volume = volumes.join(' + ');
       const maxQuestionsRaw = parseInt(document.getElementById('packetCodeMaxQuestionsInput')?.value || '0', 10);
       const maxQuestions = !isNaN(maxQuestionsRaw) && maxQuestionsRaw > 0 ? maxQuestionsRaw : 0;
+      const openAt = (document.getElementById('packetCodeOpenAtInput')?.value || '').trim();
+      const closeAt = (document.getElementById('packetCodeCloseAtInput')?.value || '').trim();
       const level = path === 'JLPT' ? (document.getElementById('packetCodeLevelSelect')?.value || 'N5') : '';
 
       if (!code) return showAppToast('Masukkan Kode Paket Soal terlebih dahulu.', 'ERROR');
       if (checkedVols.length === 0) return showAppToast('Pilih minimal 1 volume soal untuk digabungkan.', 'ERROR');
       const idx = examPacketCodes.findIndex(p => String(p.code).toUpperCase() === code);
-      const entry = { code, path, volume, volumes, maxQuestions, level, hidden: false };
+      const entry = { code, path, volume, volumes, maxQuestions, openAt, closeAt, level, hidden: false };
       if (idx >= 0) examPacketCodes[idx] = entry;
       else examPacketCodes.push(entry);
 
       document.getElementById('packetCodeNameInput').value = '';
       const maxQInp = document.getElementById('packetCodeMaxQuestionsInput');
       if (maxQInp) maxQInp.value = '';
+      const openInp = document.getElementById('packetCodeOpenAtInput');
+      if (openInp) openInp.value = '';
+      const closeInp = document.getElementById('packetCodeCloseAtInput');
+      if (closeInp) closeInp.value = '';
       saveAllToLocalStorage();
       renderPacketCodesList();
       if (canSyncToServer()) pushAllToServer(false);
@@ -7107,54 +7935,68 @@
 
     // ==================== TAB 2 SENSEI: ATURAN SKOR & WAKTU ====================
     function loadRulesToSenseiForm() {
-      document.getElementById('ruleJftDurationMin').value = appRules.jftDurationMin || 60;
-      document.getElementById('ruleJftPassScore').value = appRules.jftPassScore || 200;
-      document.getElementById('ruleFuriganaJft').value = appRules.furiganaByPath?.JFT || 'ON';
-      document.getElementById('ruleOneWayJft').checked = Boolean(appRules.oneWayNavByPath?.JFT);
-      document.getElementById('ruleShuffleQuestionsJft').checked = Boolean(appRules.shuffleQuestionsByPath?.JFT);
-      document.getElementById('ruleShuffleJft').checked = Boolean(appRules.shuffleOptionsByPath?.JFT);
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+      const setChk = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = Boolean(val);
+      };
 
-      document.getElementById('ruleDailyDuration').value = appRules.dailyDurationMin || 30;
-      document.getElementById('ruleDailyPassScore').value = appRules.dailyPassScore || 175;
-      document.getElementById('ruleFuriganaDaily').value = appRules.furiganaByPath?.DAILY || 'ON';
-      document.getElementById('ruleOneWayDaily').checked = Boolean(appRules.oneWayNavByPath?.DAILY);
-      document.getElementById('ruleShuffleQuestionsDaily').checked = Boolean(appRules.shuffleQuestionsByPath?.DAILY);
-      document.getElementById('ruleShuffleDaily').checked = Boolean(appRules.shuffleOptionsByPath?.DAILY);
+      setVal('ruleJftDurationMin', appRules.jftDurationMin || 60);
+      setVal('ruleJftPassScore', appRules.jftPassScore || 200);
+      setVal('ruleFuriganaJft', appRules.furiganaByPath?.JFT || 'ON');
+      setChk('ruleOneWayJft', appRules.oneWayNavByPath?.JFT);
+      setChk('ruleShuffleQuestionsJft', appRules.shuffleQuestionsByPath?.JFT);
+      setChk('ruleShuffleJft', appRules.shuffleOptionsByPath?.JFT);
 
-      document.getElementById('ruleJlptDurationMin').value = appRules.jlptDurationMin || 105;
-      document.getElementById('ruleJlptSectionMinScore').value = appRules.jlptSectionMinScore || 19;
-      document.getElementById('ruleJlptPassN5').value = appRules.jlptPassScores?.N5 || 80;
-      document.getElementById('ruleJlptPassN4').value = appRules.jlptPassScores?.N4 || 90;
-      document.getElementById('ruleJlptPassN3').value = appRules.jlptPassScores?.N3 || 95;
-      document.getElementById('ruleJlptPassN2').value = appRules.jlptPassScores?.N2 || 90;
-      document.getElementById('ruleJlptPassN1').value = appRules.jlptPassScores?.N1 || 100;
-      document.getElementById('ruleFuriganaJlpt').value = appRules.furiganaByPath?.JLPT || 'OFF';
-      document.getElementById('ruleOneWayJlpt').checked = Boolean(appRules.oneWayNavByPath?.JLPT);
-      document.getElementById('ruleShuffleQuestionsJlpt').checked = Boolean(appRules.shuffleQuestionsByPath?.JLPT);
-      document.getElementById('ruleShuffleJlpt').checked = Boolean(appRules.shuffleOptionsByPath?.JLPT);
+      setVal('ruleDailyDuration', appRules.dailyDurationMin || 30);
+      setVal('ruleDailyPassScore', appRules.dailyPassScore || 175);
+      setVal('ruleFuriganaDaily', appRules.furiganaByPath?.DAILY || 'ON');
+      setChk('ruleOneWayDaily', appRules.oneWayNavByPath?.DAILY);
+      setChk('ruleShuffleQuestionsDaily', appRules.shuffleQuestionsByPath?.DAILY);
+      setChk('ruleShuffleDaily', appRules.shuffleOptionsByPath?.DAILY);
 
-      document.getElementById('ruleKotobaDurationMin').value = appRules.kotobaDurationMin || 20;
-      document.getElementById('ruleKotobaPassScore').value = appRules.kotobaPassScore || 180;
-      document.getElementById('ruleFuriganaKotoba').value = appRules.furiganaByPath?.KOTOBA || 'ON';
-      document.getElementById('ruleOneWayKotoba').checked = Boolean(appRules.oneWayNavByPath?.KOTOBA);
-      document.getElementById('ruleShuffleQuestionsKotoba').checked = Boolean(appRules.shuffleQuestionsByPath?.KOTOBA);
-      document.getElementById('ruleShuffleKotoba').checked = Boolean(appRules.shuffleOptionsByPath?.KOTOBA);
+      setVal('ruleJlptDurationMin', appRules.jlptDurationMin || 105);
+      setVal('ruleJlptSectionMinScore', appRules.jlptSectionMinScore || 19);
+      setVal('ruleJlptPassN5', appRules.jlptPassScores?.N5 || 80);
+      setVal('ruleJlptPassN4', appRules.jlptPassScores?.N4 || 90);
+      setVal('ruleJlptPassN3', appRules.jlptPassScores?.N3 || 95);
+      setVal('ruleJlptPassN2', appRules.jlptPassScores?.N2 || 90);
+      setVal('ruleJlptPassN1', appRules.jlptPassScores?.N1 || 100);
+      setVal('ruleFuriganaJlpt', appRules.furiganaByPath?.JLPT || 'OFF');
+      setChk('ruleOneWayJlpt', appRules.oneWayNavByPath?.JLPT);
+      setChk('ruleShuffleQuestionsJlpt', appRules.shuffleQuestionsByPath?.JLPT);
+      setChk('ruleShuffleJlpt', appRules.shuffleOptionsByPath?.JLPT);
 
-      document.getElementById('ruleKanjiDurationMin').value = appRules.kanjiDurationMin || 20;
-      document.getElementById('ruleKanjiPassScore').value = appRules.kanjiPassScore || 180;
-      document.getElementById('ruleFuriganaKanji').value = appRules.furiganaByPath?.KANJI || 'OFF';
-      document.getElementById('ruleOneWayKanji').checked = Boolean(appRules.oneWayNavByPath?.KANJI);
-      document.getElementById('ruleShuffleQuestionsKanji').checked = Boolean(appRules.shuffleQuestionsByPath?.KANJI);
-      document.getElementById('ruleShuffleKanji').checked = Boolean(appRules.shuffleOptionsByPath?.KANJI);
+      setVal('ruleKotobaDurationMin', appRules.kotobaDurationMin || 20);
+      setVal('ruleKotobaPassScore', appRules.kotobaPassScore || 180);
+      setVal('ruleFuriganaKotoba', appRules.furiganaByPath?.KOTOBA || 'ON');
+      setChk('ruleOneWayKotoba', appRules.oneWayNavByPath?.KOTOBA);
+      setChk('ruleShuffleQuestionsKotoba', appRules.shuffleQuestionsByPath?.KOTOBA);
+      setChk('ruleShuffleKotoba', appRules.shuffleOptionsByPath?.KOTOBA);
 
-      document.getElementById('ruleSenseiPin').value = appRules.senseiPin || '1234';
-      document.getElementById('ruleExamAccessCode').value = appRules.examAccessCode || '';
-      document.getElementById('ruleCheatPenalty').value = appRules.cheatPenaltyPoints ?? 5;
-      document.getElementById('ruleMaxCheatViolations').value = appRules.maxCheatViolations ?? 3;
-      document.getElementById('ruleAntiCheatEnabled').checked = appRules.antiCheatEnabled !== false;
-      document.getElementById('ruleMaxAudioPlays').value = appRules.maxAudioPlays || 2;
-      document.getElementById('ruleClassTargetPassRate').value = appRules.classTargetPassRate || 80;
-      document.getElementById('ruleClassTargetAvgJft').value = appRules.classTargetAvgJft || 200;
+      setVal('ruleKanjiDurationMin', appRules.kanjiDurationMin || 20);
+      setVal('ruleKanjiPassScore', appRules.kanjiPassScore || 180);
+      setVal('ruleFuriganaKanji', appRules.furiganaByPath?.KANJI || 'OFF');
+      setChk('ruleOneWayKanji', appRules.oneWayNavByPath?.KANJI);
+      setChk('ruleShuffleQuestionsKanji', appRules.shuffleQuestionsByPath?.KANJI);
+      setChk('ruleShuffleKanji', appRules.shuffleOptionsByPath?.KANJI);
+
+      setVal('ruleSenseiPin', appRules.senseiPin || '1234');
+      setVal('ruleExamAccessCode', appRules.examAccessCode || '');
+      setVal('ruleCheatPenalty', appRules.cheatPenaltyPoints ?? 5);
+      setVal('ruleMaxCheatViolations', appRules.maxCheatViolations ?? 3);
+      setChk('ruleAntiCheatEnabled', appRules.antiCheatEnabled !== false);
+      setChk('ruleLeaderboardEnabled', appRules.showLeaderboardToStudents);
+      setVal('ruleAttentionMinPassRate', appRules.attentionMinPassRate ?? 70);
+      setChk('ruleAttentionCheckAvgScore', appRules.attentionCheckAvgScore !== false);
+      setChk('ruleAttentionStrictAnyFail', Boolean(appRules.attentionStrictAnyFail));
+      setChk('ruleAttentionCheckScoreDrop', appRules.attentionCheckScoreDrop !== false);
+      setVal('ruleMaxAudioPlays', appRules.maxAudioPlays || 2);
+      setVal('ruleClassTargetPassRate', appRules.classTargetPassRate || 80);
+      setVal('ruleClassTargetAvgJft', appRules.classTargetAvgJft || 200);
 
       currentEditingCertPath = document.getElementById('ruleCertPathSelect')?.value || 'JFT';
       loadCertConfigFieldsForPath(currentEditingCertPath);
@@ -7372,21 +8214,29 @@
       appRules.cheatPenaltyPoints = Number(document.getElementById('ruleCheatPenalty')?.value) || 0;
       appRules.maxCheatViolations = Number(document.getElementById('ruleMaxCheatViolations')?.value) || 0;
       appRules.antiCheatEnabled = Boolean(document.getElementById('ruleAntiCheatEnabled')?.checked);
+      appRules.showLeaderboardToStudents = Boolean(document.getElementById('ruleLeaderboardEnabled')?.checked);
+      appRules.attentionMinPassRate = Math.max(0, Math.min(100, Number(document.getElementById('ruleAttentionMinPassRate')?.value ?? 70)));
+      appRules.attentionCheckAvgScore = Boolean(document.getElementById('ruleAttentionCheckAvgScore')?.checked);
+      appRules.attentionStrictAnyFail = Boolean(document.getElementById('ruleAttentionStrictAnyFail')?.checked);
+      appRules.attentionCheckScoreDrop = Boolean(document.getElementById('ruleAttentionCheckScoreDrop')?.checked);
       appRules.maxAudioPlays = Math.max(1, Number(document.getElementById('ruleMaxAudioPlays')?.value) || 2);
       appRules.classTargetPassRate = Number(document.getElementById('ruleClassTargetPassRate')?.value) || 80;
       appRules.classTargetAvgJft = Number(document.getElementById('ruleClassTargetAvgJft')?.value) || 200;
 
-      appRules.classTargetsByClass = {};
-      document.querySelectorAll('[data-cls-target-score]').forEach(el => {
-        const cls = el.getAttribute('data-cls-target-score');
-        const passEl = document.querySelector(`[data-cls-target-pass="${CSS.escape(cls)}"]`);
-        const sVal = Number(el.value);
-        const pVal = Number(passEl?.value);
-        if (sVal > 0 || pVal > 0) {
+      if (!appRules.classTargetsByClass) appRules.classTargetsByClass = {};
+      document.querySelectorAll('[data-cls-target-score]').forEach(inp => {
+        const cls = inp.getAttribute('data-cls-target-score');
+        if (!cls) return;
+        const passInp = document.querySelector(`[data-cls-target-pass="${CSS.escape(cls)}"]`);
+        const tScore = Number(inp.value);
+        const tPass = passInp ? Number(passInp.value) : 0;
+        if (tScore > 0 || tPass > 0) {
           appRules.classTargetsByClass[cls] = {
-            targetScore: sVal > 0 ? sVal : undefined,
-            targetPassRate: pVal > 0 ? pVal : undefined
+            targetScore: tScore > 0 ? tScore : appRules.classTargetAvgJft,
+            targetPassRate: tPass > 0 ? tPass : appRules.classTargetPassRate
           };
+        } else {
+          delete appRules.classTargetsByClass[cls];
         }
       });
 
@@ -7399,6 +8249,280 @@
       saveAllToLocalStorage();
       if (canSyncToServer()) pushAllToServer(false);
       showAppToast('Pengaturan skor, waktu, dan aturan kelas berhasil disimpan!', 'SUCCESS');
+    }
+
+    function checkDuplicateQuestionsInBank() {
+      const bankPath = document.getElementById('filterBankPath')?.value || 'ALL';
+      const bankVol = document.getElementById('filterBankVolume')?.value || 'ALL';
+      const dupPathSel = document.getElementById('dupFilterPathSelect');
+      if (dupPathSel) dupPathSel.value = bankPath;
+      onDupFilterPathChange(bankVol);
+
+      const modal = document.getElementById('duplicateQuestionsModal');
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
+    }
+
+    function onDupFilterPathChange(preferredVol = 'ALL') {
+      const pathVal = document.getElementById('dupFilterPathSelect')?.value || 'ALL';
+      const volSel = document.getElementById('dupFilterVolumeSelect');
+      if (volSel) {
+        if (pathVal === 'ALL') {
+          volSel.innerHTML = `<option value="ALL">Semua Volume</option>`;
+          volSel.value = 'ALL';
+        } else {
+          const vols = getVolumesForPath(pathVal);
+          volSel.innerHTML = `<option value="ALL">Semua Volume</option>` + vols.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+          volSel.value = (preferredVol === 'ALL' || vols.includes(preferredVol)) ? preferredVol : 'ALL';
+        }
+      }
+      renderDuplicateQuestionsList();
+    }
+
+    function renderDuplicateQuestionsList() {
+      const pathFilter = document.getElementById('dupFilterPathSelect')?.value || 'ALL';
+      const volFilter = document.getElementById('dupFilterVolumeSelect')?.value || 'ALL';
+
+      const groupsMap = new Map();
+      questionBank.forEach((q, idx) => {
+        if (pathFilter !== 'ALL' && q.path !== pathFilter) return;
+        if (volFilter !== 'ALL' && String(q.volume || 'Vol. 1') !== volFilter) return;
+        const cleanPrompt = String(q.prompt || '').replace(/<[^>]+>/g, '').replace(/\s+/g, '').toLowerCase();
+        if (!cleanPrompt) return;
+        const key = `${q.path}__${cleanPrompt}`;
+        if (!groupsMap.has(key)) groupsMap.set(key, []);
+        groupsMap.get(key).push({ q, origIndex: idx });
+      });
+
+      const dupGroups = Array.from(groupsMap.values()).filter(g => g.length > 1);
+      const subEl = document.getElementById('duplicateModalSubtitle');
+      const bodyEl = document.getElementById('duplicateQuestionsModalBody');
+
+      if (dupGroups.length === 0) {
+        if (subEl) subEl.textContent = 'Tidak ditemukan soal duplikat pada filter jalur/volume ini.';
+        if (bodyEl) {
+          bodyEl.innerHTML = `<div class="p-6 text-center text-emerald-800 bg-emerald-50 rounded-xl border border-emerald-200 font-bold">✅ Aman! Tidak ditemukan soal duplikat pada pilihan filter saat ini.</div>`;
+        }
+        return;
+      }
+
+      const totalExtra = dupGroups.reduce((acc, g) => acc + (g.length - 1), 0);
+      if (subEl) {
+        subEl.textContent = `Ditemukan ${dupGroups.length} kelompok soal kembar (${totalExtra} butir duplikat berlebih).`;
+      }
+      if (bodyEl) {
+        bodyEl.innerHTML = dupGroups.map((group, gIdx) => {
+          const sample = group[0].q;
+          return `
+            <div class="p-3.5 rounded-xl bg-white border border-amber-200 space-y-2.5 shadow-2xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-950 font-extrabold">Grup #${gIdx + 1}</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-[10px]">${escapeHtml(sample.path)}</span>
+                  <span class="text-[11px] font-bold text-rose-700">${group.length} Soal Kembar</span>
+                </div>
+              </div>
+              <div class="jp-font text-sm font-bold text-slate-900">${renderRubyForDisplay(sample.prompt || '')}</div>
+              <div class="space-y-1.5">
+                ${group.map((item, iIdx) => `
+                  <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border ${iIdx === 0 ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/60 border-rose-200'}">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${iIdx === 0 ? 'bg-emerald-700 text-white' : 'bg-rose-600 text-white'}">
+                        ${iIdx === 0 ? 'Asli' : `Duplikat #${iIdx}`}
+                      </span>
+                      <span class="font-bold text-slate-800">${escapeHtml(item.q.volume || 'Vol. 1')}</span>
+                      <span class="text-[10px] text-slate-500">${escapeHtml(getSectionLabelById(item.q.path, item.q.section))}</span>
+                      <span class="font-mono text-[10px] text-slate-400">ID: ${escapeHtml(item.q.id)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="toggleDuplicateQuestionPreview('${escapeHtml(item.q.id)}', this)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-300 text-[11px] font-extrabold cursor-pointer">
+                        👁️ Pratinjau
+                      </button>
+                      <button type="button" onclick="deleteDuplicateQuestionById('${escapeHtml(item.q.id)}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 text-[11px] font-extrabold cursor-pointer">
+                        🗑️ Hapus
+                      </button>
+                    </div>
+                  </div>
+                  <div id="dupPreviewBox_${escapeHtml(item.q.id)}" class="hidden mt-2 mb-2"></div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleDuplicateQuestionPreview(qId, btnEl) {
+      const box = document.getElementById(`dupPreviewBox_${qId}`);
+      if (!box) return;
+      const isHidden = box.classList.contains('hidden');
+      if (!isHidden) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        if (btnEl) btnEl.textContent = '👁️ Pratinjau';
+        return;
+      }
+
+      const q = questionBank.find(item => String(item.id) === String(qId));
+      if (!q) return;
+
+      const detailObj = {
+        qId: q.id,
+        qNum: q.volume || '-',
+        section: q.section,
+        sectionLabel: getSectionLabelById(q.path, q.section),
+        passage: q.passage || '',
+        audioUrl: q.audioUrl || '',
+        audioTts: q.audioTts || '',
+        prompt: q.prompt || '',
+        imageUrl: q.imageUrl || '',
+        path: q.path,
+        options: q.options || [],
+        readingOptions: q.readingOptions || q.options || [],
+        meaningOptions: q.meaningOptions || [],
+        readingCorrect: q.readingCorrect || q.correct || '1',
+        meaningCorrect: q.meaningCorrect || '1',
+        correct: q.correct || '1',
+        correctAnswerText: q.path === 'KANJI'
+          ? `Baca: ${(q.readingOptions || [])[Number(q.readingCorrect || 1) - 1] || '-'} | Arti: ${(q.meaningOptions || [])[Number(q.meaningCorrect || 1) - 1] || '-'}`
+          : ((q.options || [])[Number(q.correct || 1) - 1] || q.correct || '-'),
+        isCorrect: true,
+        explanation: q.explanation || ''
+      };
+
+      box.innerHTML = buildReviewQuestionCardHtml(detailObj, true);
+      box.classList.remove('hidden');
+      if (btnEl) btnEl.textContent = '🙈 Tutup';
+    }
+
+    function closeDuplicateQuestionsModal() {
+      const modal = document.getElementById('duplicateQuestionsModal');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
+    }
+
+    function deleteDuplicateQuestionById(qId) {
+      questionBank = questionBank.filter(q => String(q.id) !== String(qId));
+      saveAllToLocalStorage();
+      renderPathVolumesList();
+      renderSenseiQuestionBank();
+      if (canSyncToServer()) pushAllToServer(false, true);
+      showAppToast('Soal duplikat berhasil dihapus.', 'SUCCESS');
+      renderDuplicateQuestionsList();
+    }
+
+    function deleteAllDuplicateQuestionsKeepFirst() {
+      const pathFilter = document.getElementById('dupFilterPathSelect')?.value || 'ALL';
+      const volFilter = document.getElementById('dupFilterVolumeSelect')?.value || 'ALL';
+      const seen = new Set();
+      const beforeCount = questionBank.length;
+      questionBank = questionBank.filter(q => {
+        if (pathFilter !== 'ALL' && q.path !== pathFilter) return true;
+        if (volFilter !== 'ALL' && String(q.volume || 'Vol. 1') !== volFilter) return true;
+        const cleanPrompt = String(q.prompt || '').replace(/<[^>]+>/g, '').replace(/\s+/g, '').toLowerCase();
+        if (!cleanPrompt) return true;
+        const key = `${q.path}__${cleanPrompt}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const removed = beforeCount - questionBank.length;
+      saveAllToLocalStorage();
+      renderPathVolumesList();
+      renderSenseiQuestionBank();
+      if (canSyncToServer()) pushAllToServer(false, true);
+      renderDuplicateQuestionsList();
+      showAppToast(`${removed} soal duplikat berhasil dihapus (masing-masing disisakan 1).`, 'SUCCESS');
+    }
+
+    function exportRecapToCsv() {
+      const secIdSet = new Set();
+      const secLabels = {};
+      examResults.forEach(r => {
+        (r.sectionBreakdown || []).forEach(sb => {
+          const nid = normalizeSectionId(sb.sectionId);
+          if (nid && !secIdSet.has(nid)) {
+            secIdSet.add(nid);
+            secLabels[nid] = String(sb.label || nid).replace(/^\d+\.\s*/, '').split('(')[0].trim();
+          }
+        });
+      });
+      const secIds = Array.from(secIdSet);
+
+      const parseDur = (durStr) => {
+        if (!durStr) return 999999;
+        const mMatch = String(durStr).match(/(\d+)\s*m/i);
+        const sMatch = String(durStr).match(/(\d+)\s*s/i);
+        const t = (mMatch ? parseInt(mMatch[1], 10) : 0) * 60 + (sMatch ? parseInt(sMatch[1], 10) : 0);
+        return t > 0 ? t : 999999;
+      };
+      const ranked = examResults.slice().sort((a, b) => {
+        const sDiff = (Number(b.totalScore) || 0) - (Number(a.totalScore) || 0);
+        if (sDiff !== 0) return sDiff;
+        return parseDur(a.durationStr) - parseDur(b.durationStr);
+      });
+
+      const header = ['Rank', 'Tanggal', 'Durasi', 'Absen', 'NIS', 'Nama', 'Kelas', 'Jalur', 'Kode Paket', ...secIds.map(id => `${secLabels[id]} (%)`), 'Skor Akhir', 'Status'];
+      const rows = [header];
+      ranked.forEach((r, idx) => {
+        const secVals = secIds.map(id => {
+          const found = (r.sectionBreakdown || []).find(sb => normalizeSectionId(sb.sectionId) === id);
+          return found ? `${found.percent}%` : '-';
+        });
+        rows.push([idx + 1, r.date, r.durationStr, r.absenNo, r.nis, r.studentName, r.className, r.path, r.packetCode || r.volume, ...secVals, r.totalScore, r.passed ? 'LULUS' : 'TIDAK LULUS']);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Rekap_Nilai_Lengkap_RakuTest_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+    }
+
+    function downloadFullBackupJson() {
+      const backupData = {
+        exportedAt: new Date().toISOString(),
+        questions: questionBank,
+        students: studentList,
+        classes: managedClasses,
+        packets: examPacketCodes,
+        volumes: customVolumesByPath,
+        rules: appRules,
+        results: examResults
+      };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Backup_RakuTest_${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      showAppToast('File Backup JSON berhasil diunduh!', 'SUCCESS');
+    }
+
+    function handleRestoreBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(String(e.target.result || '{}'));
+          if (Array.isArray(data.questions)) questionBank = data.questions;
+          if (Array.isArray(data.students)) studentList = data.students;
+          if (Array.isArray(data.classes)) managedClasses = data.classes;
+          if (Array.isArray(data.packets)) examPacketCodes = data.packets;
+          if (data.volumes && typeof data.volumes === 'object') customVolumesByPath = data.volumes;
+          if (data.rules && typeof data.rules === 'object') appRules = { ...appRules, ...data.rules };
+          if (Array.isArray(data.results)) examResults = data.results;
+          recalculateAbsenNumbers();
+          saveAllToLocalStorage();
+          syncAllClassDropdowns();
+          renderSenseiRecapAndCharts();
+          showAppToast('Data berhasil dipulihkan dari file Backup JSON!', 'SUCCESS');
+        } catch (err) {
+          showAppToast('Format file Backup JSON tidak valid.', 'ERROR');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
     }
 
     let cachedWrongAnalysisItems = [];
@@ -7629,20 +8753,808 @@
       showAppToast('Data hasil ujian dihapus.', 'INFO');
     }
 
-    function exportRecapToCsv() {
-      const rows = [['Tanggal', 'Durasi', 'Absen', 'NIS', 'Nama', 'Kelas', 'Jalur', 'Kode Paket', 'Skor Akhir', 'Status']];
+    function toggleRecapNeedAttentionFilter() {
+      isRecapNeedAttentionOnly = !isRecapNeedAttentionOnly;
+      const btn = document.getElementById('recapNeedAttentionBtn');
+      if (btn) {
+        btn.className = isRecapNeedAttentionOnly
+          ? 'px-3 py-1.5 rounded-xl bg-rose-600 text-white border border-rose-700 text-xs font-extrabold cursor-pointer shadow-xs'
+          : 'px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-extrabold cursor-pointer';
+      }
+      renderSenseiRecapAndCharts();
+    }
+
+    function openSenseiCommentModal(resultId) {
+      const rec = examResults.find(r => String(r.id) === String(resultId));
+      if (!rec) return;
+      pendingCommentResultId = rec.id;
+      document.getElementById('commentModalStudentName').textContent = `${rec.studentName} (${rec.nis})`;
+      document.getElementById('commentModalExamInfo').textContent = `${getPathDisplayName(rec.path)} • ${rec.packetCode || rec.volume || '-'} • Skor: ${rec.totalScore}`;
+      const existingComment = (rec.senseiComment || '').trim();
+      document.getElementById('senseiCommentTextarea').value = existingComment || buildAutoSenseiCommentText(rec);
+      const modal = document.getElementById('senseiCommentModal');
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
+    }
+
+    function closeSenseiCommentModal() {
+      const modal = document.getElementById('senseiCommentModal');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
+      pendingCommentResultId = null;
+    }
+
+    function saveSenseiComment() {
+      if (!pendingCommentResultId) return;
+      const rec = examResults.find(r => String(r.id) === String(pendingCommentResultId));
+      if (rec) {
+        rec.senseiComment = (document.getElementById('senseiCommentTextarea')?.value || '').trim();
+        saveAllToLocalStorage();
+        renderSenseiRecapAndCharts();
+        if (canSyncToServer()) syncSingleResultToServer(rec, false);
+        showAppToast('Catatan evaluasi Sensei berhasil disimpan!', 'SUCCESS');
+      }
+      closeSenseiCommentModal();
+    }
+
+    function buildAutoSenseiCommentText(rec) {
+      if (!rec) return '';
+      const parts = [];
+      // 1. Status kelulusan & skor
+      if (rec.passed) {
+        parts.push(`Kerja bagus, ${rec.studentName}! Kamu berhasil lulus dengan skor ${rec.totalScore}.`);
+      } else {
+        parts.push(`Tetap semangat, ${rec.studentName}! Skor saat ini ${rec.totalScore} (belum mencapai batas lulus ${rec.passThreshold || 200}).`);
+      }
+
+      // 2. Sesi terkuat & terlemah
+      const breakdown = Array.isArray(rec.sectionBreakdown) ? rec.sectionBreakdown.slice() : [];
+      if (breakdown.length > 0) {
+        const cleanName = (sb) => String(sb.label || sb.sectionId || '').replace(/^\d+\.\s*/, '').split('(')[0].trim();
+        breakdown.sort((a, b) => (Number(b.percent) || 0) - (Number(a.percent) || 0));
+        const best = breakdown[0];
+        const worst = breakdown[breakdown.length - 1];
+        if (best && worst && best !== worst) {
+          parts.push(`Pertahankan kekuatanmu di ${cleanName(best)} (${best.percent}%), dan fokus tingkatkan latihan pada ${cleanName(worst)} (${worst.percent}%).`);
+        } else if (best) {
+          parts.push(`Penguasaan pada sesi ${cleanName(best)} mencapai ${best.percent}%.`);
+        }
+      }
+
+      // 3. Tren perkembangan dibanding ujian sebelumnya
+      const history = examResults
+        .filter(r => String(r.nis) === String(rec.nis))
+        .slice()
+        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+      const curIdx = history.findIndex(r => String(r.id) === String(rec.id));
+      if (curIdx > 0) {
+        const prev = history[curIdx - 1];
+        const diff = (Number(rec.totalScore) || 0) - (Number(prev.totalScore) || 0);
+        if (diff > 0) {
+          parts.push(`Skormu naik +${diff} poin dibanding ujian sebelumnya!`);
+        } else if (diff < 0) {
+          parts.push(`Skormu turun ${diff} poin dari ujian sebelumnya, silakan tinjau kembali pembahasan soal yang salah.`);
+        } else {
+          parts.push(`Skormu stabil sama seperti ujian sebelumnya.`);
+        }
+      }
+
+      // 4. Catatan penalti pelanggaran tab (jika ada)
+      if (Number(rec.penaltyPoints) > 0 || Number(rec.violations) > 0) {
+        parts.push(`Catatan: terdeteksi ${rec.violations || 1}x pindah tab (-${rec.penaltyPoints || 0} poin). Mohon tetap fokus di layar ujian berikutnya.`);
+      }
+
+      return parts.join(' ');
+    }
+
+    function generateAutoSenseiComment() {
+      if (!pendingCommentResultId) return;
+      const rec = examResults.find(r => String(r.id) === String(pendingCommentResultId));
+      if (!rec) return;
+
+      const textarea = document.getElementById('senseiCommentTextarea');
+      if (textarea) {
+        textarea.value = buildAutoSenseiCommentText(rec);
+        textarea.focus();
+      }
+      showAppToast('Komentar otomatis berhasil dibuat! Silakan edit jika perlu lalu Simpan.', 'SUCCESS');
+    }
+
+    function autoFillAllEmptySenseiComments() {
+      let filledCount = 0;
       examResults.forEach(r => {
-        rows.push([r.date, r.durationStr, r.absenNo, r.nis, r.studentName, r.className, r.path, r.packetCode || r.volume, r.totalScore, r.passed ? 'LULUS' : 'TIDAK LULUS']);
+        if (!r.senseiComment || !String(r.senseiComment).trim()) {
+          r.senseiComment = buildAutoSenseiCommentText(r);
+          filledCount += 1;
+        }
       });
-      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `Rekap_Nilai_RakuTest_${new Date().toISOString().slice(0, 10)}.csv`;
-      link.click();
+      if (filledCount === 0) {
+        return showAppToast('Semua siswa sudah memiliki komentar evaluasi.', 'INFO');
+      }
+      saveAllToLocalStorage();
+      renderSenseiRecapAndCharts();
+      if (canSyncToServer()) pushAllToServer(false);
+      showAppToast(`Berhasil mengisi otomatis komentar untuk ${filledCount} hasil ujian!`, 'SUCCESS');
+    }
+
+    function createRemedialPacketFromWrongQuestions() {
+      const wrongQIds = new Set(cachedWrongAnalysisItems.map(item => String(item.detail.qId || '')).filter(Boolean));
+      const matchedQuestions = questionBank.filter(q => wrongQIds.has(String(q.id)));
+      if (matchedQuestions.length === 0) {
+        return showAppToast('Soal-soal salah tersebut tidak ditemukan lagi di Bank Soal.', 'ERROR');
+      }
+
+      const targetPath = matchedQuestions[0].path || 'JFT';
+      const remVolName = `Remidial-${new Date().toISOString().slice(5, 10)}`;
+      if (!customVolumesByPath[targetPath]) customVolumesByPath[targetPath] = ['Vol. 1'];
+      if (!customVolumesByPath[targetPath].includes(remVolName)) {
+        customVolumesByPath[targetPath].push(remVolName);
+      }
+
+      matchedQuestions.forEach((q, idx) => {
+        const clone = JSON.parse(JSON.stringify(q));
+        clone.id = `rem_${Date.now()}_${idx}`;
+        clone.volume = remVolName;
+        questionBank.push(clone);
+      });
+
+      const code = `REMEDIAL-${Math.floor(100 + Math.random() * 899)}`;
+      examPacketCodes.push({
+        code,
+        path: targetPath,
+        volume: remVolName,
+        volumes: [remVolName],
+        maxQuestions: 0,
+        openAt: '',
+        closeAt: '',
+        level: matchedQuestions[0].level || '',
+        hidden: false
+      });
+
+      saveAllToLocalStorage();
+      renderPathVolumesList();
+      renderPacketCodesList();
+      if (canSyncToServer()) pushAllToServer(false);
+      showAppToast(`Paket Remidial "${code}" (${matchedQuestions.length} soal) berhasil dibuat di Tab 1!`, 'SUCCESS');
+    }
+
+    function printStudentProgressReportPdf(nis) {
+      const st = studentList.find(s => String(s.nis) === String(nis));
+      const dateFrom = document.getElementById('recapFilterDateFrom')?.value || '';
+      const dateTo = document.getElementById('recapFilterDateTo')?.value || '';
+      const selectedPath = document.getElementById('recapFilterPath')?.value || 'ALL';
+      const selectedPacket = document.getElementById('recapFilterPacket')?.value || 'ALL';
+
+      const results = examResults.filter(r => {
+        if (String(r.nis) !== String(nis)) return false;
+        const dStr = String(r.date || '').slice(0, 10);
+        if (dateFrom && dStr < dateFrom) return false;
+        if (dateTo && dStr > dateTo) return false;
+        if (selectedPath !== 'ALL' && r.path !== selectedPath) return false;
+        if (selectedPacket !== 'ALL' && String(r.packetCode || '') !== selectedPacket) return false;
+        return true;
+      })
+        .slice()
+        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+      if (results.length === 0) {
+        return showAppToast('Belum ada data ujian siswa ini pada filter jalur/tanggal yang dipilih.', 'INFO');
+      }
+
+      const studentName = st ? st.name : (results[0].studentName || 'Siswa');
+      const className = st ? st.className : (results[0].className || '-');
+      const studentDob = st ? (st.dob || '-') : (results[0].dob || '-');
+      const studentPhotoRaw = (st && st.photoUrl) ? String(st.photoUrl).trim() : '';
+      const studentPhotoDisplayUrl = studentPhotoRaw ? normalizeMediaUrlForDisplay(studentPhotoRaw, 'IMAGE') : '';
+      const pathLabel = selectedPath === 'ALL' ? 'Semua Jalur Ujian' : getPathDisplayName(selectedPath);
+      const packetLabel = selectedPacket === 'ALL' ? '' : ` • Paket: ${selectedPacket}`;
+      const periodLabel = (dateFrom || dateTo)
+        ? `${dateFrom || 'Awal'} s.d. ${dateTo || 'Sekarang'}`
+        : 'Semua Tanggal';
+
+      const avgScore = Math.round(results.reduce((acc, r) => acc + (Number(r.totalScore) || 0), 0) / results.length);
+      const passedCount = results.filter(r => r.passed).length;
+
+      // Kelompokkan hasil ujian berdasarkan jalur ujian (JFT, DAILY, JLPT, KOTOBA, KANJI)
+      const byPathMap = new Map();
+      results.forEach(r => {
+        const pKey = r.path || 'JFT';
+        if (!byPathMap.has(pKey)) byPathMap.set(pKey, []);
+        byPathMap.get(pKey).push(r);
+      });
+
+      // Hitung rata-rata penguasaan & belum dikuasai per sesi (keseluruhan)
+      const secTotals = {};
+      results.forEach(r => {
+        (r.sectionBreakdown || []).forEach(sb => {
+          const name = String(sb.label || sb.sectionId).replace(/^\d+\.\s*/, '').trim();
+          if (!secTotals[name]) secTotals[name] = { name, sum: 0, cnt: 0 };
+          secTotals[name].sum += Number(sb.percent) || 0;
+          secTotals[name].cnt += 1;
+        });
+      });
+
+      const secListAll = Object.values(secTotals).map(s => {
+        const avg = Math.round(s.sum / s.cnt);
+        return { name: s.name, mastered: avg, unmastered: Math.max(0, 100 - avg) };
+      });
+      const overallMasteryPct = secListAll.length > 0
+        ? Math.round(secListAll.reduce((a, b) => a + b.mastered, 0) / secListAll.length)
+        : Math.round(results.reduce((a, r) => a + (Number(r.totalPercent) || 0), 0) / results.length);
+      const overallUnmasteredPct = Math.max(0, 100 - overallMasteryPct);
+
+      // Rata-Rata Penguasaan & Belum Dikuasai per Sesi (dikelompokkan per Jalur Ujian)
+      const secRowsHtml = Array.from(byPathMap.entries()).map(([pKey, pResults]) => {
+        const pName = getPathDisplayName(pKey);
+        const pSecTotals = {};
+        const pUniqueStudents = new Set(pResults.map(r => String(r.nis || '').trim()).filter(Boolean)).size;
+        const pAvgPerStudent = pUniqueStudents > 0 ? (pResults.length / pUniqueStudents).toFixed(1) : '0';
+        pResults.forEach(r => {
+          (r.sectionBreakdown || []).forEach(sb => {
+            const name = String(sb.label || sb.sectionId).replace(/^\d+\.\s*/, '').trim();
+            if (!pSecTotals[name]) pSecTotals[name] = { name, sum: 0, cnt: 0 };
+            pSecTotals[name].sum += Number(sb.percent) || 0;
+            pSecTotals[name].cnt += 1;
+          });
+        });
+        const pSecList = Object.values(pSecTotals).map(s => {
+          const avg = Math.round(s.sum / s.cnt);
+          return { name: s.name, mastered: avg, unmastered: Math.max(0, 100 - avg) };
+        });
+        if (pSecList.length === 0) return '';
+        const barsHtml = pSecList.map(s => `
+          <div style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:3px;">
+              <span>${escapeHtml(s.name)}</span>
+              <span>
+                <span style="color:#047857;">Dikuasai: ${s.mastered}%</span>
+                <span style="color:#94a3b8; margin:0 4px;">|</span>
+                <span style="color:#dc2626;">Belum Dikuasai: ${s.unmastered}%</span>
+              </span>
+            </div>
+            <div style="height:9px; background:#fee2e2; border-radius:999px; overflow:hidden; display:flex;">
+              <div style="width:${s.mastered}%; height:100%; background:${s.mastered >= 80 ? '#059669' : s.mastered >= 60 ? '#d97706' : '#dc2626'};"></div>
+            </div>
+          </div>
+        `).join('');
+        return `
+          <div style="margin-bottom:10px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; break-inside:avoid; page-break-inside:avoid;">
+            <div style="font-size:11px; font-weight:800; color:#0f172a; margin-bottom:6px; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">📌 Jalur: ${escapeHtml(pName)} (${pResults.length} Submisi &bull; rata-rata ${pAvgPerStudent}x/siswa)</div>
+            ${barsHtml}
+          </div>
+        `;
+      }).join('');
+
+      // Susun bagian per jalur ujian: (1) Kelemahan & Kekurangan + (2) Riwayat Ujian Dipisah per Jalur
+      const pathSectionsHtml = Array.from(byPathMap.entries()).map(([pKey, pResults]) => {
+        const pName = getPathDisplayName(pKey);
+        const pAvgScore = Math.round(pResults.reduce((a, r) => a + (Number(r.totalScore) || 0), 0) / pResults.length);
+        const pPassed = pResults.filter(r => r.passed).length;
+
+        const pSecTotals = {};
+        pResults.forEach(r => {
+          (r.sectionBreakdown || []).forEach(sb => {
+            const name = String(sb.label || sb.sectionId).replace(/^\d+\.\s*/, '').trim();
+            if (!pSecTotals[name]) pSecTotals[name] = { name, sum: 0, cnt: 0 };
+            pSecTotals[name].sum += Number(sb.percent) || 0;
+            pSecTotals[name].cnt += 1;
+          });
+        });
+        const pSecList = Object.values(pSecTotals).map(s => ({
+          name: s.name,
+          avg: Math.round(s.sum / s.cnt)
+        })).sort((a, b) => a.avg - b.avg);
+
+        const weakPoints = [];
+        if (pSecList.length > 0) {
+          const weakest = pSecList[0];
+          const unmastered = Math.max(0, 100 - weakest.avg);
+          if (weakest.avg < 60) {
+            weakPoints.push(`Sesi <strong>${escapeHtml(weakest.name)}</strong> masih lemah (rata-rata ${weakest.avg}%, belum dikuasai ${unmastered}%).`);
+          } else if (weakest.avg < 80) {
+            weakPoints.push(`Sesi <strong>${escapeHtml(weakest.name)}</strong> perlu ditingkatkan (rata-rata ${weakest.avg}%, belum dikuasai ${unmastered}%).`);
+          } else {
+            weakPoints.push(`Penguasaan sesi <strong>${escapeHtml(weakest.name)}</strong> sudah baik (${weakest.avg}%), namun masih terdapat ${unmastered}% materi yang bisa disempurnakan.`);
+          }
+        }
+        const failCount = pResults.length - pPassed;
+        if (failCount > 0) {
+          weakPoints.push(`Terdapat <strong>${failCount} ujian belum lulus</strong> pada jalur ${escapeHtml(pName)}.`);
+        }
+        const totalViolations = pResults.reduce((acc, r) => acc + (Number(r.violations) || 0), 0);
+        if (totalViolations > 0) {
+          weakPoints.push(`Tercatat total <strong>${totalViolations}x pelanggaran pindah tab</strong> selama ujian berlangsung.`);
+        }
+        if (pResults.length >= 2) {
+          const diff = (Number(pResults[pResults.length - 1].totalScore) || 0) - (Number(pResults[0].totalScore) || 0);
+          if (diff < 0) {
+            weakPoints.push(`Tren skor mengalami penurunan sebesar <strong>${diff} poin</strong> dari ujian pertama ke terakhir.`);
+          }
+        }
+
+        const pRowsHtml = pResults.map(r => `
+            <tr>
+              <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; font-family:monospace; white-space:nowrap;">${escapeHtml(r.date || '-')}</td>
+              <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; font-weight:600; white-space:nowrap;">${escapeHtml(r.packetCode || r.volume || '-')}</td>
+              <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:800;">${escapeHtml(r.totalScore)}</td>
+              <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; text-align:center; white-space:nowrap; font-weight:700; color:${r.passed ? '#065f46' : '#b91c1c'};">${r.passed ? 'LULUS' : 'TIDAK'}</td>
+            </tr>
+          `).join('');
+
+        return `
+          <div style="margin-top:16px; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; page-break-inside:avoid;">
+            <div style="background:#f1f5f9; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #cbd5e1;">
+              <strong style="font-size:13px; color:#0f172a;">📚 Jalur: ${escapeHtml(pName)}</strong>
+              <span style="font-size:11px; color:#475569;">${pResults.length} Ujian &bull; Lulus: <strong>${pPassed}/${pResults.length}</strong> &bull; Rata-rata Skor: <strong>${pAvgScore}</strong></span>
+            </div>
+            <div style="padding:8px 12px; background:#fffbeb; border-bottom:1px solid #fde68a; font-size:11px; color:#78350f;">
+              <div style="font-weight:800; margin-bottom:3px;">⚠️ Kelemahan & Kekurangan (${escapeHtml(pName)}):</div>
+              <ul style="margin:0; padding-left:16px;">
+                ${weakPoints.map(w => `<li style="margin-bottom:2px;">${w}</li>`).join('')}
+              </ul>
+            </div>
+            <table style="margin-top:0;">
+              <thead>
+                <tr>
+                  <th style="width:24%;">Tanggal</th>
+                  <th style="width:36%;">Kode Paket</th>
+                  <th style="width:20%; text-align:center;">Skor Akhir</th>
+                  <th style="width:20%; text-align:center;">Status</th>
+                </tr>
+              </thead>
+              <tbody>${pRowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+      }).join('');
+
+      // Ringkasan komentar keseluruhan Sensei mengenai perkembangan siswa
+      const latestResult = results[results.length - 1];
+      const firstResult = results[0];
+      const overallTrendDiff = results.length >= 2
+        ? (Number(latestResult.totalScore) || 0) - (Number(firstResult.totalScore) || 0)
+        : 0;
+      let overallTrendText = `telah menyelesaikan ${results.length} kali ujian dengan rata-rata skor ${avgScore}`;
+      if (results.length >= 2) {
+        if (overallTrendDiff > 0) overallTrendText += ` dan menunjukkan tren peningkatan (+${overallTrendDiff} poin dari ujian pertama ke terakhir)`;
+        else if (overallTrendDiff < 0) overallTrendText += ` dengan tren penurunan (${overallTrendDiff} poin dari ujian pertama ke terakhir)`;
+        else overallTrendText += ` dengan performa yang stabil`;
+      }
+      const weakestOverall = secListAll.length > 0 ? secListAll.slice().sort((a, b) => a.mastered - b.mastered)[0] : null;
+      const overallSenseiSummary = `${studentName} ${overallTrendText}. Tingkat penguasaan rata-rata mencapai ${overallMasteryPct}% (belum dikuasai ${overallUnmasteredPct}%).` +
+        (weakestOverall ? ` Fokus pendampingan berikutnya disarankan pada sesi ${weakestOverall.name} (${weakestOverall.mastered}%).` : '');
+
+      const printWin = window.open('', '_blank', 'width=900,height=1100');
+      if (!printWin) return showAppToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak rapor.', 'ERROR');
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Rapor Perkembangan - ${escapeHtml(studentName)}</title>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+          <style>
+            @page { size: A4 portrait; margin: 12mm; }
+            body { font-family: 'Plus Jakarta Sans', 'Noto Sans JP', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; }
+            h1 { font-size: 19px; margin: 0 0 2px 0; }
+            h3 { break-after: avoid; page-break-after: avoid; }
+            table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            tr, thead { break-inside: avoid; page-break-inside: avoid; }
+            .pdf-block { break-inside: avoid; page-break-inside: avoid; }
+            th { background: #f8fafc; padding: 6px 8px; text-align: left; border-bottom: 1px solid #cbd5e1; color: #334155; }
+            .id-table td { padding: 3.5px 0; font-size: 12px; line-height: 1.4; vertical-align: middle; }
+            .id-label { font-weight: 700; color: #334155; width: 160px; white-space: nowrap; }
+            .id-colon { width: 14px; font-weight: 700; color: #64748b; text-align: center; }
+            .id-val { font-weight: 600; color: #0f172a; }
+            @media print { .no-print { display: none !important; } }
+          </style>
+        </head>
+        <body>
+          <div style="border-bottom:3px solid #047857; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-end;">
+            <div>
+              <h1>📊 Rapor Perkembangan Siswa — Raku Test CBT</h1>
+              <div style="font-size:11px; color:#64748b; font-weight:600;">Laporan Evaluasi Belajar &amp; Analisis Penguasaan Materi</div>
+            </div>
+            <div style="text-align:right; font-size:11px; color:#64748b;">
+              <div>Dicetak: <strong>${new Date().toISOString().slice(0, 10)}</strong></div>
+              <div style="color:#047857; font-weight:700;">RAKU TEST CBT</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:16px; align-items:center; padding:12px 14px; margin-bottom:14px; border:1px solid #cbd5e1; border-radius:12px; background:#f8fafc;">
+            <div style="display:flex; flex-direction:column; align-items:center; gap:6px; flex-shrink:0;">
+              <div style="width:88px; height:108px; border:2px solid #cbd5e1; border-radius:10px; background:#ffffff; overflow:hidden; display:flex; align-items:center; justify-content:center; position:relative;">
+                <img id="raporPhotoImg" src="${escapeHtml(studentPhotoDisplayUrl)}" referrerpolicy="no-referrer" alt="Foto Peserta" style="display:${studentPhotoDisplayUrl ? 'block' : 'none'}; width:100%; height:100%; object-fit:cover;" />
+                <div id="raporPhotoPlaceholder" style="display:${studentPhotoDisplayUrl ? 'none' : 'block'}; text-align:center; padding:6px;">
+                  <div style="font-size:26px;">👤</div>
+                  <div style="font-size:9px; font-weight:700; color:#64748b; text-transform:uppercase; margin-top:2px;">Foto Peserta</div>
+                </div>
+              </div>
+            </div>
+            <div style="flex:1;">
+              <table class="id-table">
+                <tr>
+                  <td class="id-label">受験番号 (NIS)</td>
+                  <td class="id-colon">:</td>
+                  <td class="id-val">${escapeHtml(nis)}</td>
+                </tr>
+                <tr>
+                  <td class="id-label">氏名 (Nama Lengkap)</td>
+                  <td class="id-colon">:</td>
+                  <td class="id-val" style="font-weight:800; text-transform:uppercase;">${escapeHtml(studentName)}</td>
+                </tr>
+                <tr>
+                  <td class="id-label">クラス (Kelas)</td>
+                  <td class="id-colon">:</td>
+                  <td class="id-val" style="font-weight:700;">${escapeHtml(className)}</td>
+                </tr>
+                <tr>
+                  <td class="id-label">生年月日 (Tgl Lahir)</td>
+                  <td class="id-colon">:</td>
+                  <td class="id-val">${escapeHtml(studentDob)}</td>
+                </tr>
+                <tr>
+                  <td class="id-label">Jalur Ujian</td>
+                  <td class="id-colon">:</td>
+                  <td class="id-val" style="font-weight:700; color:#047857;">${escapeHtml(pathLabel)}${escapeHtml(packetLabel)}</td>
+                </tr>
+                <tr>
+                  <td class="id-label">Periode Laporan</td>
+                  <td class="id-colon">:</td>
+                  <td class="id-val" style="font-weight:700; color:#047857;">${escapeHtml(periodLabel)}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-bottom:14px;">
+            <div style="flex:1; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:#64748b; font-weight:700;">Total Ujian</div>
+              <div style="font-size:19px; font-weight:900;">${results.length}</div>
+            </div>
+            <div style="flex:1; padding:10px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:#047857; font-weight:700;">Kelulusan</div>
+              <div style="font-size:19px; font-weight:900; color:#065f46;">${passedCount} / ${results.length}</div>
+            </div>
+            <div style="flex:1; padding:10px; background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:#4338ca; font-weight:700;">Rata-Rata Skor</div>
+              <div style="font-size:19px; font-weight:900; color:#312e81;">${avgScore}</div>
+            </div>
+            <div style="flex:1; padding:10px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:#b91c1c; font-weight:700;">Dikuasai / Belum</div>
+              <div style="font-size:17px; font-weight:900;"><span style="color:#047857;">${overallMasteryPct}%</span> / <span style="color:#dc2626;">${overallUnmasteredPct}%</span></div>
+            </div>
+          </div>
+
+          <h3 style="font-size:13px; margin:10px 0 6px 0;">📈 Rata-Rata Penguasaan & Belum Dikuasai per Sesi</h3>
+          <div style="padding:12px; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:14px;">${secRowsHtml || '-'}</div>
+
+          <div style="padding:12px; background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px; margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:800; color:#312e81; margin-bottom:4px;">💬 Komentar Sensei Mengenai Perkembangan Siswa</div>
+            <div style="font-size:12px; color:#1e1b4b; line-height:1.5;">${escapeHtml(overallSenseiSummary)}</div>
+          </div>
+
+          <h3 style="font-size:13px; margin:12px 0 4px 0;">🗂️ Riwayat Ujian & Analisis Kelemahan per Jalur Ujian</h3>
+          ${pathSectionsHtml}
+
+          <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));<\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+    }
+
+    function printClassProgressReportPdf() {
+      const dateFrom = document.getElementById('recapFilterDateFrom')?.value || '';
+      const dateTo = document.getElementById('recapFilterDateTo')?.value || '';
+      const selectedClass = document.getElementById('recapFilterClass')?.value || 'ALL';
+      const selectedPath = document.getElementById('recapFilterPath')?.value || 'ALL';
+      const selectedPacket = document.getElementById('recapFilterPacket')?.value || 'ALL';
+
+      const filtered = examResults.filter(r => {
+        const dStr = String(r.date || '').slice(0, 10);
+        if (dateFrom && dStr < dateFrom) return false;
+        if (dateTo && dStr > dateTo) return false;
+        if (selectedClass !== 'ALL' && normalizeClassName(r.className) !== selectedClass) return false;
+        if (selectedPath !== 'ALL' && r.path !== selectedPath) return false;
+        if (selectedPacket !== 'ALL' && String(r.packetCode || '') !== selectedPacket) return false;
+        return true;
+      });
+
+      const roster = selectedClass === 'ALL'
+        ? studentList.slice()
+        : studentList.filter(s => normalizeClassName(s.className) === selectedClass);
+
+      if (filtered.length === 0 && roster.length === 0) {
+        return showAppToast('Belum ada data kelas atau hasil ujian pada filter yang dipilih.', 'INFO');
+      }
+
+      const classLabel = selectedClass === 'ALL' ? 'Semua Kelas' : selectedClass;
+      const pathLabel = selectedPath === 'ALL' ? 'Semua Jalur Ujian' : getPathDisplayName(selectedPath);
+      const packetLabel = selectedPacket === 'ALL' ? '' : ` • Paket: ${selectedPacket}`;
+      const periodLabel = (dateFrom || dateTo)
+        ? `${dateFrom || 'Awal'} s.d. ${dateTo || 'Sekarang'}`
+        : 'Semua Tanggal';
+
+      const targets = getClassEvaluationTargets(selectedClass !== 'ALL' ? selectedClass : '');
+      const totalExams = filtered.length;
+      const passedExams = filtered.filter(r => r.passed).length;
+      const passRate = totalExams > 0 ? Math.round((passedExams / totalExams) * 100) : 0;
+      const avgScore = totalExams > 0
+        ? Math.round(filtered.reduce((acc, r) => acc + (Number(r.totalScore) || 0), 0) / totalExams)
+        : 0;
+
+      // Kelompokkan hasil ujian per jalur untuk analisis kelemahan & penguasaan sesi
+      const byPathMap = new Map();
+      filtered.forEach(r => {
+        const pKey = r.path || 'JFT';
+        if (!byPathMap.has(pKey)) byPathMap.set(pKey, []);
+        byPathMap.get(pKey).push(r);
+      });
+
+      const secTotalsAll = {};
+      filtered.forEach(r => {
+        (r.sectionBreakdown || []).forEach(sb => {
+          const name = String(sb.label || sb.sectionId).replace(/^\d+\.\s*/, '').trim();
+          if (!secTotalsAll[name]) secTotalsAll[name] = { name, sum: 0, cnt: 0 };
+          secTotalsAll[name].sum += Number(sb.percent) || 0;
+          secTotalsAll[name].cnt += 1;
+        });
+      });
+      const secListAll = Object.values(secTotalsAll).map(s => {
+        const avg = Math.round(s.sum / s.cnt);
+        return { name: s.name, mastered: avg, unmastered: Math.max(0, 100 - avg) };
+      });
+      const overallMasteryPct = secListAll.length > 0
+        ? Math.round(secListAll.reduce((a, b) => a + b.mastered, 0) / secListAll.length)
+        : (totalExams > 0 ? Math.round(filtered.reduce((a, r) => a + (Number(r.totalPercent) || 0), 0) / totalExams) : 0);
+      const overallUnmasteredPct = Math.max(0, 100 - overallMasteryPct);
+
+      // HTML Rata-Rata Penguasaan & Belum Dikuasai per Sesi (dikelompokkan per Jalur)
+      const secByPathHtml = Array.from(byPathMap.entries()).map(([pKey, pResults]) => {
+        const pName = getPathDisplayName(pKey);
+        const pUniqueStudents = new Set(pResults.map(r => String(r.nis || '').trim()).filter(Boolean)).size;
+        const pAvgPerStudent = pUniqueStudents > 0 ? (pResults.length / pUniqueStudents).toFixed(1) : '0';
+        const pSecTotals = {};
+        pResults.forEach(r => {
+          (r.sectionBreakdown || []).forEach(sb => {
+            const name = String(sb.label || sb.sectionId).replace(/^\d+\.\s*/, '').trim();
+            if (!pSecTotals[name]) pSecTotals[name] = { name, sum: 0, cnt: 0 };
+            pSecTotals[name].sum += Number(sb.percent) || 0;
+            pSecTotals[name].cnt += 1;
+          });
+        });
+        const pSecList = Object.values(pSecTotals).map(s => {
+          const avg = Math.round(s.sum / s.cnt);
+          return { name: s.name, mastered: avg, unmastered: Math.max(0, 100 - avg) };
+        });
+        if (pSecList.length === 0) return '';
+        const barsHtml = pSecList.map(s => `
+          <div style="margin-bottom:7px;">
+            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:2px;">
+              <span>${escapeHtml(s.name)}</span>
+              <span>
+                <span style="color:#047857;">Dikuasai: ${s.mastered}%</span>
+                <span style="color:#94a3b8; margin:0 4px;">|</span>
+                <span style="color:#dc2626;">Belum Dikuasai: ${s.unmastered}%</span>
+              </span>
+            </div>
+            <div style="height:8px; background:#fee2e2; border-radius:999px; overflow:hidden;">
+              <div style="width:${s.mastered}%; height:100%; background:${s.mastered >= 80 ? '#059669' : s.mastered >= 60 ? '#d97706' : '#dc2626'};"></div>
+            </div>
+          </div>
+        `).join('');
+        return `
+          <div style="margin-bottom:10px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; break-inside:avoid; page-break-inside:avoid;">
+            <div style="font-size:11px; font-weight:800; color:#0f172a; margin-bottom:6px; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">📌 Jalur: ${escapeHtml(pName)} (${pResults.length} submisi &bull; rata-rata ${pAvgPerStudent}x/siswa)</div>
+            ${barsHtml}
+          </div>
+        `;
+      }).join('');
+
+      // Rekapitulasi per siswa di kelas
+      const resultsByNis = new Map();
+      filtered.forEach(r => {
+        const k = String(r.nis || '').trim();
+        if (!resultsByNis.has(k)) resultsByNis.set(k, []);
+        resultsByNis.get(k).push(r);
+      });
+
+      const studentRows = roster.map(st => {
+        const stRes = resultsByNis.get(String(st.nis || '').trim()) || [];
+        const hasExam = stRes.length > 0;
+        const stAvg = hasExam ? Math.round(stRes.reduce((a, r) => a + (Number(r.totalScore) || 0), 0) / stRes.length) : 0;
+        const stBest = hasExam ? Math.max(...stRes.map(r => Number(r.totalScore) || 0)) : 0;
+        const stPassed = stRes.filter(r => r.passed).length;
+        const stPassRate = hasExam ? Math.round((stPassed / stRes.length) * 100) : 0;
+        const stViolations = stRes.reduce((a, r) => a + (Number(r.violations) || 0), 0);
+        const minPassRule = Number(appRules.attentionMinPassRate ?? 70);
+        const checkAvg = appRules.attentionCheckAvgScore !== false;
+        const strictAnyFail = Boolean(appRules.attentionStrictAnyFail);
+        const needAttention = hasExam && (
+          (strictAnyFail && stPassed < stRes.length) ||
+          (stPassRate < minPassRule) ||
+          (checkAvg && stAvg < targets.targetScore)
+        );
+        return {
+          absenNo: Number(st.absenNo) || 999,
+          nis: st.nis,
+          name: st.name || 'Siswa',
+          className: st.className || '-',
+          examCount: stRes.length,
+          avgScore: stAvg,
+          bestScore: stBest,
+          passedCount: stPassed,
+          violations: stViolations,
+          hasExam,
+          needAttention
+        };
+      });
+
+      // Urutkan ranking berdasarkan rata-rata skor tertinggi
+      studentRows.sort((a, b) => {
+        if (a.hasExam !== b.hasExam) return a.hasExam ? -1 : 1;
+        if (b.avgScore !== a.avgScore) return b.avgScore - a.avgScore;
+        if (b.bestScore !== a.bestScore) return b.bestScore - a.bestScore;
+        return a.absenNo - b.absenNo;
+      });
+      studentRows.forEach((s, i) => {
+        s.rank = s.hasExam ? (i + 1) : '-';
+      });
+
+      const testedStudentsCount = studentRows.filter(s => s.hasExam).length;
+      const missingStudentsCount = studentRows.length - testedStudentsCount;
+      const needAttentionStudents = studentRows.filter(s => s.needAttention);
+      const totalViolationsAll = filtered.reduce((a, r) => a + (Number(r.violations) || 0), 0);
+      const weakestOverall = secListAll.length > 0 ? secListAll.slice().sort((a, b) => a.mastered - b.mastered)[0] : null;
+
+      const classSummaryLines = [];
+      classSummaryLines.push(`Pada periode <strong>${escapeHtml(periodLabel)}</strong> (${escapeHtml(pathLabel)}), sebanyak <strong>${testedStudentsCount} dari ${studentRows.length} siswa</strong> di <strong>${escapeHtml(classLabel)}</strong> telah mengikuti ujian dengan rata-rata skor kelas <strong>${avgScore}</strong> (Target: ${targets.targetScore}) dan tingkat kelulusan <strong>${passRate}%</strong> (Target: ${targets.targetPassRate}%).`);
+      if (weakestOverall) {
+        classSummaryLines.push(`Sesi yang paling membutuhkan penguatan di kelas adalah <strong>${escapeHtml(weakestOverall.name)}</strong> (rata-rata penguasaan ${weakestOverall.mastered}%, belum dikuasai ${weakestOverall.unmastered}%).`);
+      }
+      if (needAttentionStudents.length > 0) {
+        classSummaryLines.push(`Terdapat <strong>${needAttentionStudents.length} siswa perlu pendampingan khusus</strong> (${escapeHtml(needAttentionStudents.slice(0, 6).map(s => s.name).join(', '))}${needAttentionStudents.length > 6 ? ', dll.' : ''}).`);
+      }
+      if (missingStudentsCount > 0) {
+        classSummaryLines.push(`Sebanyak <strong>${missingStudentsCount} siswa belum memiliki data ujian</strong> pada filter ini.`);
+      }
+      if (totalViolationsAll > 0) {
+        classSummaryLines.push(`Tercatat total <strong>${totalViolationsAll}x pelanggaran pindah tab</strong> selama pelaksanaan ujian.`);
+      }
+
+      const tableRowsHtml = studentRows.map(s => `
+        <tr style="background:${s.needAttention ? '#fef2f2' : (!s.hasExam ? '#f8fafc' : '#ffffff')};">
+          <td style="padding:6px 6px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:800; color:#312e81;">${s.hasExam ? `#${s.rank}` : '-'}</td>
+          <td style="padding:6px 6px; border-bottom:1px solid #e2e8f0; text-align:center; font-family:monospace;">${escapeHtml(s.absenNo === 999 ? '-' : s.absenNo)}</td>
+          <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; font-family:monospace; color:#475569;">${escapeHtml(s.nis)}</td>
+          <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; font-weight:700; color:#0f172a;">${escapeHtml(s.name)}</td>
+          <td style="padding:6px 6px; border-bottom:1px solid #e2e8f0; text-align:center;">${s.hasExam ? `${s.passedCount}/${s.examCount}` : '-'}</td>
+          <td style="padding:6px 6px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:800;">${s.hasExam ? s.avgScore : '-'}</td>
+          <td style="padding:6px 6px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:700; color:#047857;">${s.hasExam ? s.bestScore : '-'}</td>
+          <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; text-align:center; font-size:10px; font-weight:800; color:${!s.hasExam ? '#64748b' : (s.needAttention ? '#b91c1c' : '#065f46')};">
+            ${!s.hasExam ? 'BELUM UJIAN' : (s.needAttention ? 'PENDAMPINGAN' : 'BAIK')}
+          </td>
+        </tr>
+      `).join('');
+
+      const printWin = window.open('', '_blank', 'width=960,height=1100');
+      if (!printWin) return showAppToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak rapor kelas.', 'ERROR');
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Rapor Perkembangan Kelas - ${escapeHtml(classLabel)}</title>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+          <style>
+            @page { size: A4 portrait; margin: 12mm; }
+            body { font-family: 'Plus Jakarta Sans', 'Noto Sans JP', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; }
+            h1 { font-size: 19px; margin: 0 0 2px 0; }
+            h3 { break-after: avoid; page-break-after: avoid; }
+            table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            tr, thead { break-inside: avoid; page-break-inside: avoid; }
+            .pdf-block { break-inside: avoid; page-break-inside: avoid; }
+            th { background: #f1f5f9; padding: 7px 6px; text-align: left; border-bottom: 2px solid #cbd5e1; color: #334155; font-size: 10.5px; }
+            @media print { .no-print { display: none !important; } }
+          </style>
+        </head>
+        <body>
+          <div style="border-bottom:3px solid #3730a3; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-end;">
+            <div>
+              <h1>🏫 Rapor Perkembangan Kelas — Raku Test CBT</h1>
+              <div style="font-size:11px; color:#475569; font-weight:600;">
+                Kelas: <strong style="color:#0f172a;">${escapeHtml(classLabel)}</strong> &bull;
+                Jalur: <strong style="color:#3730a3;">${escapeHtml(pathLabel)}${escapeHtml(packetLabel)}</strong> &bull;
+                Periode: <strong style="color:#047857;">${escapeHtml(periodLabel)}</strong>
+              </div>
+            </div>
+            <div style="text-align:right; font-size:11px; color:#64748b;">
+              <div>Dicetak: <strong>${new Date().toISOString().slice(0, 10)}</strong></div>
+              <div style="color:#3730a3; font-weight:700;">RAKU TEST CBT</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-bottom:14px;">
+            <div style="flex:1; padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:#64748b; font-weight:700;">Partisipasi Siswa</div>
+              <div style="font-size:18px; font-weight:900;">${testedStudentsCount} / ${studentRows.length}</div>
+            </div>
+            <div style="flex:1; padding:10px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:#047857; font-weight:700;">Kelulusan (Target ${targets.targetPassRate}%)</div>
+              <div style="font-size:18px; font-weight:900; color:#065f46;">${passRate}%</div>
+            </div>
+            <div style="flex:1; padding:10px; background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:#4338ca; font-weight:700;">Rata-Rata (Target ${targets.targetScore})</div>
+              <div style="font-size:18px; font-weight:900; color:#312e81;">${avgScore}</div>
+            </div>
+            <div style="flex:1; padding:10px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:#b91c1c; font-weight:700;">Dikuasai / Belum</div>
+              <div style="font-size:16px; font-weight:900;"><span style="color:#047857;">${overallMasteryPct}%</span> / <span style="color:#dc2626;">${overallUnmasteredPct}%</span></div>
+            </div>
+          </div>
+
+          <div style="padding:12px; background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px; margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:800; color:#312e81; margin-bottom:4px;">💬 Analisis & Komentar Evaluasi Kelas</div>
+            <div style="font-size:11.5px; color:#1e1b4b; line-height:1.55;">${classSummaryLines.join(' ')}</div>
+          </div>
+
+          <h3 style="font-size:13px; margin:10px 0 6px 0;">📈 Rata-Rata Penguasaan & Belum Dikuasai per Sesi (per Jalur Ujian)</h3>
+          <div style="padding:10px; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:14px;">${secByPathHtml || '<div style="font-size:11px; color:#64748b;">Belum ada rincian sesi pada filter ini.</div>'}</div>
+
+          <h3 style="font-size:13px; margin:12px 0 6px 0;">🏆 Peringkat & Rekapitulasi Seluruh Siswa di Kelas</h3>
+          <div style="border:1px solid #cbd5e1; border-radius:10px; overflow:hidden;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:7%; text-align:center;">Rank</th>
+                  <th style="width:8%; text-align:center;">Absen</th>
+                  <th style="width:16%;">NIS</th>
+                  <th style="width:27%;">Nama Lengkap</th>
+                  <th style="width:10%; text-align:center;">Lulus/Tes</th>
+                  <th style="width:10%; text-align:center;">Rata-Rata</th>
+                  <th style="width:10%; text-align:center;">Terbaik</th>
+                  <th style="width:12%; text-align:center;">Evaluasi</th>
+                </tr>
+              </thead>
+              <tbody>${tableRowsHtml}</tbody>
+            </table>
+          </div>
+
+          <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));<\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
     }
 
     // ==================== KONEKSI & SINKRONISASI SERVER (GAS / HTTP) ====================
+    function showServerLoading(title = 'Memproses Data Server...', sub = 'Mohon tunggu, jangan tutup halaman ini.') {
+      const overlay = document.getElementById('serverLoadingOverlay');
+      const titleEl = document.getElementById('serverLoadingTitle');
+      const subEl = document.getElementById('serverLoadingSub');
+      if (titleEl) titleEl.textContent = title;
+      if (subEl) subEl.textContent = sub;
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        overlay.style.display = 'flex';
+      }
+    }
+
+    function hideServerLoading() {
+      const overlay = document.getElementById('serverLoadingOverlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        overlay.style.display = 'none';
+      }
+    }
+
     function saveAndConnectServerUrl() {
       const val = (document.getElementById('serverUrlInput')?.value || '').trim();
       serverUrl = val;
@@ -7715,15 +9627,18 @@
         if (showFeedback) showAppToast('Server belum dikonfigurasi.', 'ERROR');
         return;
       }
+      if (showFeedback) showServerLoading('Menarik Data dari Server...', 'Mengunduh soal, siswa, kelas & hasil ujian terbaru.');
       if (isGasClientRuntime()) {
         return new Promise(resolve => {
           window.google.script.run
             .withSuccessHandler(res => {
+              hideServerLoading();
               const parsed = typeof res === 'string' ? JSON.parse(res) : res;
               applyPulledServerPayload(parsed, showFeedback);
               resolve(parsed);
             })
             .withFailureHandler(() => {
+              hideServerLoading();
               if (showFeedback) showAppToast('Gagal menarik data dari Apps Script.', 'ERROR');
               resolve(null);
             })
@@ -7737,11 +9652,14 @@
         applyPulledServerPayload(json, showFeedback);
       } catch (e) {
         if (showFeedback) showAppToast('Gagal terhubung ke server.', 'ERROR');
+      } finally {
+        if (showFeedback) hideServerLoading();
       }
     }
 
     async function pushAllToServer(showFeedback = false, forceOverwriteQuestions = false) {
       if (!canSyncToServer()) return;
+      if (showFeedback) showServerLoading('Mengirim Data ke Server...', 'Menyimpan soal, siswa, aturan & hasil ujian ke Google Sheets.');
       const payload = {
         action: 'push',
         forceOverwriteQuestions,
@@ -7756,9 +9674,11 @@
       if (isGasClientRuntime()) {
         window.google.script.run
           .withSuccessHandler(() => {
+            hideServerLoading();
             if (showFeedback) showAppToast('Seluruh data berhasil dikirim ke server!', 'SUCCESS');
           })
           .withFailureHandler(() => {
+            hideServerLoading();
             if (showFeedback) showAppToast('Gagal mengirim data ke server.', 'ERROR');
           })
           .apiPushAllData(JSON.stringify(payload));
@@ -7773,21 +9693,26 @@
         if (showFeedback) showAppToast('Seluruh data berhasil dikirim ke server!', 'SUCCESS');
       } catch (e) {
         if (showFeedback) showAppToast('Gagal mengirim data ke server.', 'ERROR');
+      } finally {
+        if (showFeedback) hideServerLoading();
       }
     }
 
     async function syncSingleResultToServer(rec, showFeedback = false) {
       if (!canSyncToServer() || !rec) return;
+      if (showFeedback) showServerLoading('Mengirim Nilai Ujian...', 'Menyimpan hasil ujian ke server.');
       const payload = { action: 'submitResult', result: rec };
       if (isGasClientRuntime()) {
         window.google.script.run
           .withSuccessHandler(() => {
+            hideServerLoading();
             rec.syncedToServer = true;
             saveAllToLocalStorage();
             updateResultSyncStatusIndicator(rec);
             if (showFeedback) showAppToast('Nilai ujian tersimpan ke Google Sheets!', 'SUCCESS');
           })
           .withFailureHandler(() => {
+            hideServerLoading();
             if (showFeedback) showAppToast('Gagal menyimpan nilai ke server. Klik Kirim Ulang Nilai.', 'ERROR');
           })
           .apiSubmitSingleResult(JSON.stringify(payload));
@@ -7807,6 +9732,8 @@
         }
       } catch (e) {
         if (showFeedback) showAppToast('Gagal mengirim nilai ke server.', 'ERROR');
+      } finally {
+        if (showFeedback) hideServerLoading();
       }
     }
 
