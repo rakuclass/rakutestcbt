@@ -327,6 +327,38 @@
     </div>
   </div>
 
+  <!-- Modal Pengaturan Buat Paket Remidial (Sensei) -->
+  <div id="remedialPacketModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-indigo-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">⚡ Buat Paket Remidial</h3>
+          <p id="remedialModalSubtitle" class="text-xs text-slate-500 mt-0.5">Atur batas maksimal jumlah soal keseluruhan atau per sesi.</p>
+        </div>
+        <button type="button" onclick="closeRemedialPacketModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Kode Paket Remidial</label>
+          <input id="remedialPacketCodeInput" type="text" placeholder="Contoh: REMEDIAL-123" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Maks. Jumlah Soal Keseluruhan</label>
+          <input id="remedialMaxTotalInput" type="number" min="0" value="0" placeholder="0 = Semua soal salah" class="w-full rounded-xl border border-indigo-300 bg-indigo-50/40 px-3 py-2 font-extrabold text-indigo-950" />
+          <p class="text-[10px] text-slate-500 mt-1">Isi <strong>0</strong> untuk mengambil semua soal sesuai batas per sesi di bawah.</p>
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-bold text-slate-700">Maks. Jumlah Soal per Sesi <span class="text-[10px] font-normal text-slate-500">(0 = semua soal sesi)</span></div>
+          <div id="remedialPerSessionContainer" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeRemedialPacketModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Batal</button>
+        <button type="button" onclick="confirmCreateRemedialPacket()" class="flex-1 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer">⚡ Buat Paket</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Daftar & Hapus Soal Duplikat (Sensei) -->
   <div id="duplicateQuestionsModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs no-print">
     <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-amber-300 overflow-hidden">
@@ -1494,9 +1526,21 @@
 
       <!-- TAB 2: ATURAN SKOR & WAKTU SEMUA JALUR UJIAN, FURIGANA & TARGET KELAS -->
       <div id="senseiTabPanel2" class="hidden bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-6">
-        <div>
-          <h3 class="text-base font-extrabold text-slate-900">⚙️ Pengaturan Aturan Skor & Waktu Semua Jalur Ujian</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Atur standar waktu pengerjaan, batas kelulusan skor akhir, skor minimal per sesi, serta kebijakan Furigana untuk masing-masing jalur ujian.</p>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">⚙️ Pengaturan Aturan Skor & Waktu Semua Jalur Ujian</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Atur standar waktu pengerjaan, batas kelulusan skor akhir, skor minimal per sesi, serta kebijakan Furigana untuk masing-masing jalur ujian.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-xl text-xs">
+            <label for="ruleTargetClassSelect" class="font-extrabold text-indigo-950">🏫 Berlaku untuk:</label>
+            <select id="ruleTargetClassSelect" onchange="onRuleTargetClassChange()" class="rounded-lg border border-indigo-300 bg-white px-2.5 py-1 font-extrabold text-indigo-950 cursor-pointer">
+              <option value="GLOBAL">Global (Default Semua Kelas)</option>
+            </select>
+            <button type="button" id="resetClassSpecificRuleBtn" onclick="resetCurrentClassSpecificRules()" class="hidden px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">↺ Reset ke Global</button>
+          </div>
+        </div>
+        <div id="ruleTargetClassBanner" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 font-semibold">
+          Mode Aturan Khusus aktif untuk kelas <strong id="ruleTargetClassBannerName">-</strong>. Perubahan durasi, batas skor lulus, Furigana, dan opsi acak/navigasi hanya berlaku untuk kelas ini.
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -2338,6 +2382,7 @@
       classTargetPassRate: 80,
       classTargetAvgJft: 200,
       classTargetsByClass: {},
+      classRulesByClass: {},
       certificateConfig: {
         leftTitle: 'JFT-Basic',
         leftSub: '国際交流基金 日本語基礎テスト',
@@ -3410,6 +3455,7 @@
             shuffleQuestionsByPath: { ...DEFAULT_RULES.shuffleQuestionsByPath, ...(parsed.shuffleQuestionsByPath || {}) },
             shuffleOptionsByPath: { ...DEFAULT_RULES.shuffleOptionsByPath, ...(parsed.shuffleOptionsByPath || {}) },
             classTargetsByClass: { ...(parsed.classTargetsByClass || {}) },
+            classRulesByClass: { ...(parsed.classRulesByClass || {}) },
             certificateConfig: { ...DEFAULT_RULES.certificateConfig, ...(parsed.certificateConfig || {}) },
             certificateConfigByPath: { ...(parsed.certificateConfigByPath || {}) }
           };
@@ -5055,7 +5101,21 @@
       else if (path === 'KOTOBA') durationMin = Number(appRules.kotobaDurationMin) || 20;
       else if (path === 'KANJI') durationMin = Number(appRules.kanjiDurationMin) || 20;
 
-      const pathFurigana = (appRules.furiganaByPath && appRules.furiganaByPath[path]) || 'ON';
+      const stuClsKey = normalizeClassName(activeStudent?.className || '');
+      const clsRule = (stuClsKey && appRules.classRulesByClass && appRules.classRulesByClass[stuClsKey]) ? appRules.classRulesByClass[stuClsKey] : null;
+      const effectiveRules = clsRule ? { ...appRules, ...clsRule } : appRules;
+      const effectiveFuriganaByPath = clsRule?.furiganaByPath ? { ...appRules.furiganaByPath, ...clsRule.furiganaByPath } : (appRules.furiganaByPath || {});
+      const effectiveOneWayByPath = clsRule?.oneWayNavByPath ? { ...appRules.oneWayNavByPath, ...clsRule.oneWayNavByPath } : (appRules.oneWayNavByPath || {});
+      const effectiveShuffleQByPath = clsRule?.shuffleQuestionsByPath ? { ...appRules.shuffleQuestionsByPath, ...clsRule.shuffleQuestionsByPath } : (appRules.shuffleQuestionsByPath || {});
+      const effectiveShuffleOptByPath = clsRule?.shuffleOptionsByPath ? { ...appRules.shuffleOptionsByPath, ...clsRule.shuffleOptionsByPath } : (appRules.shuffleOptionsByPath || {});
+
+      if (path === 'JFT') durationMin = Number(effectiveRules.jftDurationMin) || 60;
+      else if (path === 'DAILY') durationMin = Number(effectiveRules.dailyDurationMin) || 30;
+      else if (path === 'JLPT') durationMin = Number(effectiveRules.jlptDurationMin) || 105;
+      else if (path === 'KOTOBA') durationMin = Number(effectiveRules.kotobaDurationMin) || 20;
+      else if (path === 'KANJI') durationMin = Number(effectiveRules.kanjiDurationMin) || 20;
+
+      const pathFurigana = effectiveFuriganaByPath[path] || 'ON';
       furiganaVisible = pathFurigana === 'ON';
 
       activeExam = {
@@ -5064,7 +5124,7 @@
         path,
         volume,
         level,
-        oneWay: Boolean(appRules.oneWayNavByPath && appRules.oneWayNavByPath[path]),
+        oneWay: Boolean(effectiveOneWayByPath[path]),
         slides,
         sections: activeSections,
         currentSlideIdx: 0,
@@ -5150,11 +5210,16 @@
         ? `Q${firstQ._secNum}–Q${lastQ._secNum}`
         : `Q${firstQ._secNum}`;
 
-      document.getElementById('questionNumberBadge').textContent = qBadgeText;
-      document.getElementById('examSectionTitle').textContent = slide.sectionLabel;
-      document.getElementById('compactSectionLabel').textContent = slide.sectionLabel;
-      document.getElementById('compactQuestionCounter').textContent = `${qBadgeText} / ${firstQ._secTotal}`;
-      document.getElementById('floatingProgressText').textContent = `${qBadgeText} / ${firstQ._secTotal}`;
+      const qNumBadgeEl = document.getElementById('questionNumberBadge');
+      if (qNumBadgeEl) qNumBadgeEl.textContent = qBadgeText;
+      const examSecTitleEl = document.getElementById('examSectionTitle');
+      if (examSecTitleEl) examSecTitleEl.textContent = slide.sectionLabel;
+      const compSecLabelEl = document.getElementById('compactSectionLabel');
+      if (compSecLabelEl) compSecLabelEl.textContent = slide.sectionLabel;
+      const compQCounterEl = document.getElementById('compactQuestionCounter');
+      if (compQCounterEl) compQCounterEl.textContent = `${qBadgeText} / ${firstQ._secTotal}`;
+      const floatProgEl = document.getElementById('floatingProgressText');
+      if (floatProgEl) floatProgEl.textContent = `${qBadgeText} / ${firstQ._secTotal}`;
       document.getElementById('questionGroupBadge')?.classList.toggle('hidden', slide.questions.length <= 1);
 
       const passageText = slide.questions.map(q => q.passage).find(p => p && String(p).trim());
@@ -5975,17 +6040,23 @@
         const rawJlpt = Math.round((totalPercent / 100) * 180);
         totalScore = Math.max(0, rawJlpt - penalty);
         const lvl = activeExam.level || 'N5';
-        passThreshold = Number(appRules.jlptPassScores?.[lvl]) || 80;
-        const minSec = Number(appRules.jlptSectionMinScore) || 19;
+        const stuClsKey = normalizeClassName(activeStudent?.className || '');
+        const clsRule = (stuClsKey && appRules.classRulesByClass && appRules.classRulesByClass[stuClsKey]) ? appRules.classRulesByClass[stuClsKey] : null;
+        const effectiveJlptPass = clsRule?.jlptPassScores ? { ...appRules.jlptPassScores, ...clsRule.jlptPassScores } : appRules.jlptPassScores;
+        passThreshold = Number(effectiveJlptPass?.[lvl]) || 80;
+        const minSec = Number(clsRule?.jlptSectionMinScore ?? appRules.jlptSectionMinScore) || 19;
         const allSecPass = sectionBreakdown.every(sb => sb.score >= minSec);
         passed = totalScore >= passThreshold && allSecPass;
       } else {
         const rawJft = Math.round(10 + (totalPercent / 100) * 240);
         totalScore = Math.max(10, rawJft - penalty);
-        if (path === 'JFT') passThreshold = Number(appRules.jftPassScore) || 200;
-        else if (path === 'DAILY') passThreshold = Number(appRules.dailyPassScore) || 175;
-        else if (path === 'KOTOBA') passThreshold = Number(appRules.kotobaPassScore) || 180;
-        else if (path === 'KANJI') passThreshold = Number(appRules.kanjiPassScore) || 180;
+        const stuClsKey = normalizeClassName(activeStudent?.className || '');
+        const clsRule = (stuClsKey && appRules.classRulesByClass && appRules.classRulesByClass[stuClsKey]) ? appRules.classRulesByClass[stuClsKey] : null;
+        const effRules = clsRule ? { ...appRules, ...clsRule } : appRules;
+        if (path === 'JFT') passThreshold = Number(effRules.jftPassScore) || 200;
+        else if (path === 'DAILY') passThreshold = Number(effRules.dailyPassScore) || 175;
+        else if (path === 'KOTOBA') passThreshold = Number(effRules.kotobaPassScore) || 180;
+        else if (path === 'KANJI') passThreshold = Number(effRules.kanjiPassScore) || 180;
         passed = totalScore >= passThreshold;
       }
 
@@ -7934,7 +8005,54 @@
     }
 
     // ==================== TAB 2 SENSEI: ATURAN SKOR & WAKTU ====================
-    function loadRulesToSenseiForm() {
+    function syncRuleTargetClassDropdown() {
+      const sel = document.getElementById('ruleTargetClassSelect');
+      if (!sel) return;
+      const prev = sel.value || 'GLOBAL';
+      const classes = getAllAvailableClasses();
+      sel.innerHTML = `<option value="GLOBAL">Global (Default Semua Kelas)</option>` +
+        classes.map(c => `<option value="${escapeHtml(c)}">Kelas: ${escapeHtml(c)}</option>`).join('');
+      sel.value = (prev === 'GLOBAL' || classes.includes(prev)) ? prev : 'GLOBAL';
+    }
+
+    function onRuleTargetClassChange() {
+      loadRulesToSenseiForm(false);
+    }
+
+    function resetCurrentClassSpecificRules() {
+      const target = document.getElementById('ruleTargetClassSelect')?.value || 'GLOBAL';
+      if (target === 'GLOBAL') return;
+      if (appRules.classRulesByClass && appRules.classRulesByClass[target]) {
+        delete appRules.classRulesByClass[target];
+        saveAllToLocalStorage();
+        if (canSyncToServer()) pushAllToServer(false);
+      }
+      loadRulesToSenseiForm(false);
+      showAppToast(`Aturan khusus kelas "${target}" direset ke aturan Global.`, 'INFO');
+    }
+
+    function loadRulesToSenseiForm(refreshDropdown = true) {
+      if (refreshDropdown) syncRuleTargetClassDropdown();
+      const targetScope = document.getElementById('ruleTargetClassSelect')?.value || 'GLOBAL';
+      const isClassScope = targetScope !== 'GLOBAL';
+      const clsRule = isClassScope && appRules.classRulesByClass ? (appRules.classRulesByClass[targetScope] || null) : null;
+      const src = clsRule ? {
+        ...appRules,
+        ...clsRule,
+        jlptPassScores: { ...appRules.jlptPassScores, ...(clsRule.jlptPassScores || {}) },
+        furiganaByPath: { ...appRules.furiganaByPath, ...(clsRule.furiganaByPath || {}) },
+        oneWayNavByPath: { ...appRules.oneWayNavByPath, ...(clsRule.oneWayNavByPath || {}) },
+        shuffleQuestionsByPath: { ...appRules.shuffleQuestionsByPath, ...(clsRule.shuffleQuestionsByPath || {}) },
+        shuffleOptionsByPath: { ...appRules.shuffleOptionsByPath, ...(clsRule.shuffleOptionsByPath || {}) }
+      } : appRules;
+
+      const banner = document.getElementById('ruleTargetClassBanner');
+      const bannerName = document.getElementById('ruleTargetClassBannerName');
+      const resetBtn = document.getElementById('resetClassSpecificRuleBtn');
+      if (banner) banner.classList.toggle('hidden', !isClassScope);
+      if (bannerName) bannerName.textContent = targetScope;
+      if (resetBtn) resetBtn.classList.toggle('hidden', !isClassScope || !clsRule);
+
       const setVal = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.value = val;
@@ -7944,45 +8062,45 @@
         if (el) el.checked = Boolean(val);
       };
 
-      setVal('ruleJftDurationMin', appRules.jftDurationMin || 60);
-      setVal('ruleJftPassScore', appRules.jftPassScore || 200);
-      setVal('ruleFuriganaJft', appRules.furiganaByPath?.JFT || 'ON');
-      setChk('ruleOneWayJft', appRules.oneWayNavByPath?.JFT);
-      setChk('ruleShuffleQuestionsJft', appRules.shuffleQuestionsByPath?.JFT);
-      setChk('ruleShuffleJft', appRules.shuffleOptionsByPath?.JFT);
+      setVal('ruleJftDurationMin', src.jftDurationMin || 60);
+      setVal('ruleJftPassScore', src.jftPassScore || 200);
+      setVal('ruleFuriganaJft', src.furiganaByPath?.JFT || 'ON');
+      setChk('ruleOneWayJft', src.oneWayNavByPath?.JFT);
+      setChk('ruleShuffleQuestionsJft', src.shuffleQuestionsByPath?.JFT);
+      setChk('ruleShuffleJft', src.shuffleOptionsByPath?.JFT);
 
-      setVal('ruleDailyDuration', appRules.dailyDurationMin || 30);
-      setVal('ruleDailyPassScore', appRules.dailyPassScore || 175);
-      setVal('ruleFuriganaDaily', appRules.furiganaByPath?.DAILY || 'ON');
-      setChk('ruleOneWayDaily', appRules.oneWayNavByPath?.DAILY);
-      setChk('ruleShuffleQuestionsDaily', appRules.shuffleQuestionsByPath?.DAILY);
-      setChk('ruleShuffleDaily', appRules.shuffleOptionsByPath?.DAILY);
+      setVal('ruleDailyDuration', src.dailyDurationMin || 30);
+      setVal('ruleDailyPassScore', src.dailyPassScore || 175);
+      setVal('ruleFuriganaDaily', src.furiganaByPath?.DAILY || 'ON');
+      setChk('ruleOneWayDaily', src.oneWayNavByPath?.DAILY);
+      setChk('ruleShuffleQuestionsDaily', src.shuffleQuestionsByPath?.DAILY);
+      setChk('ruleShuffleDaily', src.shuffleOptionsByPath?.DAILY);
 
-      setVal('ruleJlptDurationMin', appRules.jlptDurationMin || 105);
-      setVal('ruleJlptSectionMinScore', appRules.jlptSectionMinScore || 19);
-      setVal('ruleJlptPassN5', appRules.jlptPassScores?.N5 || 80);
-      setVal('ruleJlptPassN4', appRules.jlptPassScores?.N4 || 90);
-      setVal('ruleJlptPassN3', appRules.jlptPassScores?.N3 || 95);
-      setVal('ruleJlptPassN2', appRules.jlptPassScores?.N2 || 90);
-      setVal('ruleJlptPassN1', appRules.jlptPassScores?.N1 || 100);
-      setVal('ruleFuriganaJlpt', appRules.furiganaByPath?.JLPT || 'OFF');
-      setChk('ruleOneWayJlpt', appRules.oneWayNavByPath?.JLPT);
-      setChk('ruleShuffleQuestionsJlpt', appRules.shuffleQuestionsByPath?.JLPT);
-      setChk('ruleShuffleJlpt', appRules.shuffleOptionsByPath?.JLPT);
+      setVal('ruleJlptDurationMin', src.jlptDurationMin || 105);
+      setVal('ruleJlptSectionMinScore', src.jlptSectionMinScore || 19);
+      setVal('ruleJlptPassN5', src.jlptPassScores?.N5 || 80);
+      setVal('ruleJlptPassN4', src.jlptPassScores?.N4 || 90);
+      setVal('ruleJlptPassN3', src.jlptPassScores?.N3 || 95);
+      setVal('ruleJlptPassN2', src.jlptPassScores?.N2 || 90);
+      setVal('ruleJlptPassN1', src.jlptPassScores?.N1 || 100);
+      setVal('ruleFuriganaJlpt', src.furiganaByPath?.JLPT || 'OFF');
+      setChk('ruleOneWayJlpt', src.oneWayNavByPath?.JLPT);
+      setChk('ruleShuffleQuestionsJlpt', src.shuffleQuestionsByPath?.JLPT);
+      setChk('ruleShuffleJlpt', src.shuffleOptionsByPath?.JLPT);
 
-      setVal('ruleKotobaDurationMin', appRules.kotobaDurationMin || 20);
-      setVal('ruleKotobaPassScore', appRules.kotobaPassScore || 180);
-      setVal('ruleFuriganaKotoba', appRules.furiganaByPath?.KOTOBA || 'ON');
-      setChk('ruleOneWayKotoba', appRules.oneWayNavByPath?.KOTOBA);
-      setChk('ruleShuffleQuestionsKotoba', appRules.shuffleQuestionsByPath?.KOTOBA);
-      setChk('ruleShuffleKotoba', appRules.shuffleOptionsByPath?.KOTOBA);
+      setVal('ruleKotobaDurationMin', src.kotobaDurationMin || 20);
+      setVal('ruleKotobaPassScore', src.kotobaPassScore || 180);
+      setVal('ruleFuriganaKotoba', src.furiganaByPath?.KOTOBA || 'ON');
+      setChk('ruleOneWayKotoba', src.oneWayNavByPath?.KOTOBA);
+      setChk('ruleShuffleQuestionsKotoba', src.shuffleQuestionsByPath?.KOTOBA);
+      setChk('ruleShuffleKotoba', src.shuffleOptionsByPath?.KOTOBA);
 
-      setVal('ruleKanjiDurationMin', appRules.kanjiDurationMin || 20);
-      setVal('ruleKanjiPassScore', appRules.kanjiPassScore || 180);
-      setVal('ruleFuriganaKanji', appRules.furiganaByPath?.KANJI || 'OFF');
-      setChk('ruleOneWayKanji', appRules.oneWayNavByPath?.KANJI);
-      setChk('ruleShuffleQuestionsKanji', appRules.shuffleQuestionsByPath?.KANJI);
-      setChk('ruleShuffleKanji', appRules.shuffleOptionsByPath?.KANJI);
+      setVal('ruleKanjiDurationMin', src.kanjiDurationMin || 20);
+      setVal('ruleKanjiPassScore', src.kanjiPassScore || 180);
+      setVal('ruleFuriganaKanji', src.furiganaByPath?.KANJI || 'OFF');
+      setChk('ruleOneWayKanji', src.oneWayNavByPath?.KANJI);
+      setChk('ruleShuffleQuestionsKanji', src.shuffleQuestionsByPath?.KANJI);
+      setChk('ruleShuffleKanji', src.shuffleOptionsByPath?.KANJI);
 
       setVal('ruleSenseiPin', appRules.senseiPin || '1234');
       setVal('ruleExamAccessCode', appRules.examAccessCode || '');
@@ -8162,52 +8280,61 @@
     }
 
     function saveSenseiRules() {
-      appRules.jftDurationMin = Number(document.getElementById('ruleJftDurationMin')?.value) || 60;
-      appRules.jftPassScore = Number(document.getElementById('ruleJftPassScore')?.value) || 200;
-      appRules.dailyDurationMin = Number(document.getElementById('ruleDailyDuration')?.value) || 30;
-      appRules.dailyPassScore = Number(document.getElementById('ruleDailyPassScore')?.value) || 175;
-      appRules.jlptDurationMin = Number(document.getElementById('ruleJlptDurationMin')?.value) || 105;
-      appRules.jlptSectionMinScore = Number(document.getElementById('ruleJlptSectionMinScore')?.value) || 19;
-      appRules.jlptPassScores = {
-        N5: Number(document.getElementById('ruleJlptPassN5')?.value) || 80,
-        N4: Number(document.getElementById('ruleJlptPassN4')?.value) || 90,
-        N3: Number(document.getElementById('ruleJlptPassN3')?.value) || 95,
-        N2: Number(document.getElementById('ruleJlptPassN2')?.value) || 90,
-        N1: Number(document.getElementById('ruleJlptPassN1')?.value) || 100
+      const targetScope = document.getElementById('ruleTargetClassSelect')?.value || 'GLOBAL';
+      const scopedPayload = {
+        jftDurationMin: Number(document.getElementById('ruleJftDurationMin')?.value) || 60,
+        jftPassScore: Number(document.getElementById('ruleJftPassScore')?.value) || 200,
+        dailyDurationMin: Number(document.getElementById('ruleDailyDuration')?.value) || 30,
+        dailyPassScore: Number(document.getElementById('ruleDailyPassScore')?.value) || 175,
+        jlptDurationMin: Number(document.getElementById('ruleJlptDurationMin')?.value) || 105,
+        jlptSectionMinScore: Number(document.getElementById('ruleJlptSectionMinScore')?.value) || 19,
+        jlptPassScores: {
+          N5: Number(document.getElementById('ruleJlptPassN5')?.value) || 80,
+          N4: Number(document.getElementById('ruleJlptPassN4')?.value) || 90,
+          N3: Number(document.getElementById('ruleJlptPassN3')?.value) || 95,
+          N2: Number(document.getElementById('ruleJlptPassN2')?.value) || 90,
+          N1: Number(document.getElementById('ruleJlptPassN1')?.value) || 100
+        },
+        kotobaDurationMin: Number(document.getElementById('ruleKotobaDurationMin')?.value) || 20,
+        kotobaPassScore: Number(document.getElementById('ruleKotobaPassScore')?.value) || 180,
+        kanjiDurationMin: Number(document.getElementById('ruleKanjiDurationMin')?.value) || 20,
+        kanjiPassScore: Number(document.getElementById('ruleKanjiPassScore')?.value) || 180,
+        furiganaByPath: {
+          JFT: document.getElementById('ruleFuriganaJft')?.value || 'ON',
+          DAILY: document.getElementById('ruleFuriganaDaily')?.value || 'ON',
+          JLPT: document.getElementById('ruleFuriganaJlpt')?.value || 'OFF',
+          KOTOBA: document.getElementById('ruleFuriganaKotoba')?.value || 'ON',
+          KANJI: document.getElementById('ruleFuriganaKanji')?.value || 'OFF'
+        },
+        oneWayNavByPath: {
+          JFT: Boolean(document.getElementById('ruleOneWayJft')?.checked),
+          DAILY: Boolean(document.getElementById('ruleOneWayDaily')?.checked),
+          JLPT: Boolean(document.getElementById('ruleOneWayJlpt')?.checked),
+          KOTOBA: Boolean(document.getElementById('ruleOneWayKotoba')?.checked),
+          KANJI: Boolean(document.getElementById('ruleOneWayKanji')?.checked)
+        },
+        shuffleQuestionsByPath: {
+          JFT: Boolean(document.getElementById('ruleShuffleQuestionsJft')?.checked),
+          DAILY: Boolean(document.getElementById('ruleShuffleQuestionsDaily')?.checked),
+          JLPT: Boolean(document.getElementById('ruleShuffleQuestionsJlpt')?.checked),
+          KOTOBA: Boolean(document.getElementById('ruleShuffleQuestionsKotoba')?.checked),
+          KANJI: Boolean(document.getElementById('ruleShuffleQuestionsKanji')?.checked)
+        },
+        shuffleOptionsByPath: {
+          JFT: Boolean(document.getElementById('ruleShuffleJft')?.checked),
+          DAILY: Boolean(document.getElementById('ruleShuffleDaily')?.checked),
+          JLPT: Boolean(document.getElementById('ruleShuffleJlpt')?.checked),
+          KOTOBA: Boolean(document.getElementById('ruleShuffleKotoba')?.checked),
+          KANJI: Boolean(document.getElementById('ruleShuffleKanji')?.checked)
+        }
       };
-      appRules.kotobaDurationMin = Number(document.getElementById('ruleKotobaDurationMin')?.value) || 20;
-      appRules.kotobaPassScore = Number(document.getElementById('ruleKotobaPassScore')?.value) || 180;
-      appRules.kanjiDurationMin = Number(document.getElementById('ruleKanjiDurationMin')?.value) || 20;
-      appRules.kanjiPassScore = Number(document.getElementById('ruleKanjiPassScore')?.value) || 180;
 
-      appRules.furiganaByPath = {
-        JFT: document.getElementById('ruleFuriganaJft')?.value || 'ON',
-        DAILY: document.getElementById('ruleFuriganaDaily')?.value || 'ON',
-        JLPT: document.getElementById('ruleFuriganaJlpt')?.value || 'OFF',
-        KOTOBA: document.getElementById('ruleFuriganaKotoba')?.value || 'ON',
-        KANJI: document.getElementById('ruleFuriganaKanji')?.value || 'OFF'
-      };
-      appRules.oneWayNavByPath = {
-        JFT: Boolean(document.getElementById('ruleOneWayJft')?.checked),
-        DAILY: Boolean(document.getElementById('ruleOneWayDaily')?.checked),
-        JLPT: Boolean(document.getElementById('ruleOneWayJlpt')?.checked),
-        KOTOBA: Boolean(document.getElementById('ruleOneWayKotoba')?.checked),
-        KANJI: Boolean(document.getElementById('ruleOneWayKanji')?.checked)
-      };
-      appRules.shuffleQuestionsByPath = {
-        JFT: Boolean(document.getElementById('ruleShuffleQuestionsJft')?.checked),
-        DAILY: Boolean(document.getElementById('ruleShuffleQuestionsDaily')?.checked),
-        JLPT: Boolean(document.getElementById('ruleShuffleQuestionsJlpt')?.checked),
-        KOTOBA: Boolean(document.getElementById('ruleShuffleQuestionsKotoba')?.checked),
-        KANJI: Boolean(document.getElementById('ruleShuffleQuestionsKanji')?.checked)
-      };
-      appRules.shuffleOptionsByPath = {
-        JFT: Boolean(document.getElementById('ruleShuffleJft')?.checked),
-        DAILY: Boolean(document.getElementById('ruleShuffleDaily')?.checked),
-        JLPT: Boolean(document.getElementById('ruleShuffleJlpt')?.checked),
-        KOTOBA: Boolean(document.getElementById('ruleShuffleKotoba')?.checked),
-        KANJI: Boolean(document.getElementById('ruleShuffleKanji')?.checked)
-      };
+      if (targetScope === 'GLOBAL') {
+        Object.assign(appRules, scopedPayload);
+      } else {
+        if (!appRules.classRulesByClass) appRules.classRulesByClass = {};
+        appRules.classRulesByClass[targetScope] = scopedPayload;
+      }
 
       appRules.senseiPin = (document.getElementById('ruleSenseiPin')?.value || '1234').trim() || '1234';
       appRules.examAccessCode = (document.getElementById('ruleExamAccessCode')?.value || '').trim();
@@ -8247,8 +8374,14 @@
       appRules.certificateConfig = currentCertCfg;
 
       saveAllToLocalStorage();
+      if (targetScope !== 'GLOBAL') {
+        const resetBtn = document.getElementById('resetClassSpecificRuleBtn');
+        if (resetBtn) resetBtn.classList.remove('hidden');
+      }
       if (canSyncToServer()) pushAllToServer(false);
-      showAppToast('Pengaturan skor, waktu, dan aturan kelas berhasil disimpan!', 'SUCCESS');
+      showAppToast(targetScope === 'GLOBAL'
+        ? 'Pengaturan skor, waktu, dan aturan Global berhasil disimpan!'
+        : `Aturan khusus untuk kelas "${targetScope}" berhasil disimpan!`, 'SUCCESS');
     }
 
     function checkDuplicateQuestionsInBank() {
@@ -8777,105 +8910,7 @@
       modal?.classList.add('flex');
     }
 
-    function closeSenseiCommentModal() {
-      const modal = document.getElementById('senseiCommentModal');
-      modal?.classList.add('hidden');
-      modal?.classList.remove('flex');
-      pendingCommentResultId = null;
-    }
-
-    function saveSenseiComment() {
-      if (!pendingCommentResultId) return;
-      const rec = examResults.find(r => String(r.id) === String(pendingCommentResultId));
-      if (rec) {
-        rec.senseiComment = (document.getElementById('senseiCommentTextarea')?.value || '').trim();
-        saveAllToLocalStorage();
-        renderSenseiRecapAndCharts();
-        if (canSyncToServer()) syncSingleResultToServer(rec, false);
-        showAppToast('Catatan evaluasi Sensei berhasil disimpan!', 'SUCCESS');
-      }
-      closeSenseiCommentModal();
-    }
-
-    function buildAutoSenseiCommentText(rec) {
-      if (!rec) return '';
-      const parts = [];
-      // 1. Status kelulusan & skor
-      if (rec.passed) {
-        parts.push(`Kerja bagus, ${rec.studentName}! Kamu berhasil lulus dengan skor ${rec.totalScore}.`);
-      } else {
-        parts.push(`Tetap semangat, ${rec.studentName}! Skor saat ini ${rec.totalScore} (belum mencapai batas lulus ${rec.passThreshold || 200}).`);
-      }
-
-      // 2. Sesi terkuat & terlemah
-      const breakdown = Array.isArray(rec.sectionBreakdown) ? rec.sectionBreakdown.slice() : [];
-      if (breakdown.length > 0) {
-        const cleanName = (sb) => String(sb.label || sb.sectionId || '').replace(/^\d+\.\s*/, '').split('(')[0].trim();
-        breakdown.sort((a, b) => (Number(b.percent) || 0) - (Number(a.percent) || 0));
-        const best = breakdown[0];
-        const worst = breakdown[breakdown.length - 1];
-        if (best && worst && best !== worst) {
-          parts.push(`Pertahankan kekuatanmu di ${cleanName(best)} (${best.percent}%), dan fokus tingkatkan latihan pada ${cleanName(worst)} (${worst.percent}%).`);
-        } else if (best) {
-          parts.push(`Penguasaan pada sesi ${cleanName(best)} mencapai ${best.percent}%.`);
-        }
-      }
-
-      // 3. Tren perkembangan dibanding ujian sebelumnya
-      const history = examResults
-        .filter(r => String(r.nis) === String(rec.nis))
-        .slice()
-        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.id || '').localeCompare(String(b.id || '')));
-      const curIdx = history.findIndex(r => String(r.id) === String(rec.id));
-      if (curIdx > 0) {
-        const prev = history[curIdx - 1];
-        const diff = (Number(rec.totalScore) || 0) - (Number(prev.totalScore) || 0);
-        if (diff > 0) {
-          parts.push(`Skormu naik +${diff} poin dibanding ujian sebelumnya!`);
-        } else if (diff < 0) {
-          parts.push(`Skormu turun ${diff} poin dari ujian sebelumnya, silakan tinjau kembali pembahasan soal yang salah.`);
-        } else {
-          parts.push(`Skormu stabil sama seperti ujian sebelumnya.`);
-        }
-      }
-
-      // 4. Catatan penalti pelanggaran tab (jika ada)
-      if (Number(rec.penaltyPoints) > 0 || Number(rec.violations) > 0) {
-        parts.push(`Catatan: terdeteksi ${rec.violations || 1}x pindah tab (-${rec.penaltyPoints || 0} poin). Mohon tetap fokus di layar ujian berikutnya.`);
-      }
-
-      return parts.join(' ');
-    }
-
-    function generateAutoSenseiComment() {
-      if (!pendingCommentResultId) return;
-      const rec = examResults.find(r => String(r.id) === String(pendingCommentResultId));
-      if (!rec) return;
-
-      const textarea = document.getElementById('senseiCommentTextarea');
-      if (textarea) {
-        textarea.value = buildAutoSenseiCommentText(rec);
-        textarea.focus();
-      }
-      showAppToast('Komentar otomatis berhasil dibuat! Silakan edit jika perlu lalu Simpan.', 'SUCCESS');
-    }
-
-    function autoFillAllEmptySenseiComments() {
-      let filledCount = 0;
-      examResults.forEach(r => {
-        if (!r.senseiComment || !String(r.senseiComment).trim()) {
-          r.senseiComment = buildAutoSenseiCommentText(r);
-          filledCount += 1;
-        }
-      });
-      if (filledCount === 0) {
-        return showAppToast('Semua siswa sudah memiliki komentar evaluasi.', 'INFO');
-      }
-      saveAllToLocalStorage();
-      renderSenseiRecapAndCharts();
-      if (canSyncToServer()) pushAllToServer(false);
-      showAppToast(`Berhasil mengisi otomatis komentar untuk ${filledCount} hasil ujian!`, 'SUCCESS');
-    }
+    let pendingRemedialQuestions = [];
 
     function createRemedialPacketFromWrongQuestions() {
       const wrongQIds = new Set(cachedWrongAnalysisItems.map(item => String(item.detail.qId || '')).filter(Boolean));
@@ -8884,38 +8919,136 @@
         return showAppToast('Soal-soal salah tersebut tidak ditemukan lagi di Bank Soal.', 'ERROR');
       }
 
+      pendingRemedialQuestions = matchedQuestions;
       const targetPath = matchedQuestions[0].path || 'JFT';
+      const defaultCode = `REMEDIAL-${Math.floor(100 + Math.random() * 899)}`;
+      const codeInp = document.getElementById('remedialPacketCodeInput');
+      const maxTotalInp = document.getElementById('remedialMaxTotalInput');
+      const subEl = document.getElementById('remedialModalSubtitle');
+      const perSecWrap = document.getElementById('remedialPerSessionContainer');
+
+      if (codeInp) codeInp.value = defaultCode;
+      if (maxTotalInp) maxTotalInp.value = 0;
+      if (subEl) {
+        subEl.textContent = `Jalur: ${getPathDisplayName(targetPath)} • Ditemukan ${matchedQuestions.length} soal salah tersedia.`;
+      }
+
+      const secCounts = {};
+      matchedQuestions.forEach(q => {
+        const sId = normalizeSectionId(q.section) || 'default';
+        secCounts[sId] = (secCounts[sId] || 0) + 1;
+      });
+
+      const secDefs = PATH_SECTIONS[targetPath] || [];
+      const seenSecIds = new Set();
+      const rows = [];
+      secDefs.forEach(sd => {
+        const sId = normalizeSectionId(sd.id);
+        if (secCounts[sId]) {
+          seenSecIds.add(sId);
+          rows.push({ id: sId, label: sd.label, avail: secCounts[sId] });
+        }
+      });
+      Object.keys(secCounts).forEach(sId => {
+        if (!seenSecIds.has(sId)) {
+          rows.push({ id: sId, label: getSectionLabelById(targetPath, sId), avail: secCounts[sId] });
+        }
+      });
+
+      if (perSecWrap) {
+        perSecWrap.innerHTML = rows.map(r => `
+          <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-800 truncate">${escapeHtml(r.label)}</div>
+              <div class="text-[10px] text-slate-500">Tersedia: ${r.avail} soal salah</div>
+            </div>
+            <input type="number" min="0" max="${r.avail}" value="0" data-rem-sec-id="${escapeHtml(r.id)}"
+              class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-mono font-bold text-xs shrink-0" title="0 = semua (${r.avail} soal)" />
+          </div>
+        `).join('');
+      }
+
+      const modal = document.getElementById('remedialPacketModal');
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
+    }
+
+    function closeRemedialPacketModal() {
+      const modal = document.getElementById('remedialPacketModal');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
+      pendingRemedialQuestions = [];
+    }
+
+    function confirmCreateRemedialPacket() {
+      if (!pendingRemedialQuestions || pendingRemedialQuestions.length === 0) {
+        return closeRemedialPacketModal();
+      }
+      const code = String(document.getElementById('remedialPacketCodeInput')?.value || '').trim().toUpperCase();
+      if (!code) return showAppToast('Kode Paket Remidial wajib diisi.', 'ERROR');
+
+      const maxTotal = Math.max(0, parseInt(document.getElementById('remedialMaxTotalInput')?.value || '0', 10) || 0);
+      const secLimits = {};
+      document.querySelectorAll('[data-rem-sec-id]').forEach(inp => {
+        const sid = inp.getAttribute('data-rem-sec-id');
+        const lim = Math.max(0, parseInt(inp.value || '0', 10) || 0);
+        if (sid) secLimits[sid] = lim;
+      });
+
+      const bySec = {};
+      pendingRemedialQuestions.forEach(q => {
+        const sId = normalizeSectionId(q.section) || 'default';
+        if (!bySec[sId]) bySec[sId] = [];
+        bySec[sId].push(q);
+      });
+
+      let selectedQuestions = [];
+      Object.keys(bySec).forEach(sId => {
+        const list = shuffleArrayCopy(bySec[sId]);
+        const lim = secLimits[sId] || 0;
+        selectedQuestions = selectedQuestions.concat(lim > 0 ? list.slice(0, lim) : list);
+      });
+
+      if (maxTotal > 0 && selectedQuestions.length > maxTotal) {
+        selectedQuestions = shuffleArrayCopy(selectedQuestions).slice(0, maxTotal);
+      }
+
+      if (selectedQuestions.length === 0) {
+        return showAppToast('Tidak ada soal yang terpilih untuk paket remidial.', 'ERROR');
+      }
+
+      const targetPath = selectedQuestions[0].path || 'JFT';
       const remVolName = `Remidial-${new Date().toISOString().slice(5, 10)}`;
       if (!customVolumesByPath[targetPath]) customVolumesByPath[targetPath] = ['Vol. 1'];
       if (!customVolumesByPath[targetPath].includes(remVolName)) {
         customVolumesByPath[targetPath].push(remVolName);
       }
 
-      matchedQuestions.forEach((q, idx) => {
+      selectedQuestions.forEach((q, idx) => {
         const clone = JSON.parse(JSON.stringify(q));
         clone.id = `rem_${Date.now()}_${idx}`;
         clone.volume = remVolName;
         questionBank.push(clone);
       });
 
-      const code = `REMEDIAL-${Math.floor(100 + Math.random() * 899)}`;
       examPacketCodes.push({
         code,
         path: targetPath,
         volume: remVolName,
         volumes: [remVolName],
-        maxQuestions: 0,
+        maxQuestions: maxTotal,
         openAt: '',
         closeAt: '',
-        level: matchedQuestions[0].level || '',
+        level: selectedQuestions[0].level || '',
         hidden: false
       });
 
+      closeRemedialPacketModal();
       saveAllToLocalStorage();
       renderPathVolumesList();
       renderPacketCodesList();
       if (canSyncToServer()) pushAllToServer(false);
-      showAppToast(`Paket Remidial "${code}" (${matchedQuestions.length} soal) berhasil dibuat di Tab 1!`, 'SUCCESS');
+      showAppToast(`Paket Remidial "${code}" (${selectedQuestions.length} soal) berhasil dibuat di Tab 1!`, 'SUCCESS');
     }
 
     function printStudentProgressReportPdf(nis) {
