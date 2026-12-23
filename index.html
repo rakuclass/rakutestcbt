@@ -67,25 +67,17 @@
       background-color: #e6f2ff;
       border: 1px solid #99c2ff;
     }
-    .jft-arrow-tab {
-      clip-path: polygon(0% 0%, 88% 0%, 100% 50%, 88% 100%, 0% 100%);
-    }
     .jft-cert-scale-bar {
-      background: linear-gradient(90deg, #fce7f3 0%, #f472b6 38%, #ec4899 56%, #f97316 70%, #eab308 82%, #84cc16 100%);
+      background: linear-gradient(90deg, #fce7f3 0%, #f472b6 38%, #ec4899 56%, #f97316 70%, #eab308 82%, #84cc16 100%) !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
-    #appScrollViewport {
-      min-height: 100vh;
-      width: 100%;
-      overflow-y: visible;
-      overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-      scroll-behavior: smooth;
+    .jft-arrow-tab {
+      position: relative;
+      display: inline-block;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
     }
     @media print {
-      @page {
-        size: A4 landscape;
-        margin: 0;
-      }
       body, html, #appScrollViewport {
         width: 297mm !important;
         height: 210mm !important;
@@ -146,28 +138,43 @@
     </div>
   </div>
 
+  <!-- Gelembung Waktu & Progres Mengambang Saat Layar Ujian Di-scroll -->
+  <div id="floatingTimerBubble" class="fixed top-14 right-3 sm:right-5 z-50 hidden opacity-0 transition-opacity duration-200 no-print pointer-events-none">
+    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/95 text-white border border-slate-700 shadow-xl backdrop-blur-xs text-xs">
+      <span id="floatingProgressText" class="font-bold text-emerald-300">Q1 / 12</span>
+      <span class="text-slate-500">|</span>
+      <span class="flex items-center gap-1 font-mono font-extrabold text-amber-300">
+        <span>⏱</span>
+        <span id="floatingTimerText">60:00</span>
+      </span>
+    </div>
+  </div>
+
   <!-- Modal Konfirmasi Selesai Ujian -->
-  <div id="finishExamConfirmModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs no-print">
+  <div id="finishExamConfirmModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl font-extrabold shrink-0">🏁</div>
-        <div>
-          <h3 class="text-base font-extrabold text-slate-900">Akhiri & Kumpulkan Ujian?</h3>
-          <p class="text-xs text-slate-500">Pastikan semua soal telah diperiksa sebelum mengumpulkan.</p>
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">✅ Konfirmasi Selesai Ujian</h3>
+        <button type="button" onclick="closeFinishExamModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">Periksa kembali ringkasan pengerjaan Anda sebelum mengumpulkan jawaban:</p>
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="text-[10px] font-bold text-emerald-800">Terjawab</div>
+          <div id="finishConfirmAnsweredText" class="font-black text-emerald-950 mt-0.5">0 / 0 Soal</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+          <div class="text-[10px] font-bold text-rose-800">Belum Dijawab</div>
+          <div id="finishConfirmUnansweredText" class="font-black text-rose-950 mt-0.5">0 Soal</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+          <div class="text-[10px] font-bold text-amber-800">Ragu-Ragu</div>
+          <div id="finishConfirmFlaggedText" class="font-black text-amber-950 mt-0.5">0 Soal</div>
         </div>
       </div>
-      <div id="finishConfirmSummaryBox" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-        <div class="flex justify-between"><span class="text-slate-600">Total Soal Terjawab:</span> <strong id="finishConfirmAnsweredText" class="text-emerald-700">0 / 0</strong></div>
-        <div class="flex justify-between"><span class="text-slate-600">Soal Belum Dijawab:</span> <strong id="finishConfirmUnansweredText" class="text-rose-600">0 Soal</strong></div>
-        <div class="flex justify-between"><span class="text-slate-600">Ditandai Ragu-Ragu:</span> <strong id="finishConfirmFlaggedText" class="text-amber-700">0 Soal</strong></div>
-      </div>
-      <div class="flex gap-2.5 pt-1">
-        <button type="button" onclick="closeFinishExamModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer">
-          Kembali ke Ujian
-        </button>
-        <button type="button" onclick="proceedFinishExamNow()" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs cursor-pointer">
-          ✓ Ya, Selesai & Nilai
-        </button>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeFinishExamModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Kembali ke Soal</button>
+        <button type="button" onclick="proceedFinishExamNow()" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">Ya, Kumpulkan</button>
       </div>
     </div>
   </div>
@@ -3040,7 +3047,7 @@
       const footerHtml = `
         <div class="pdf-keep-together" style="margin-top:12px; display:grid; grid-template-columns:1fr; gap:8px;">
           <div style="padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
-            <div style="font-size:11.5px; font-weight:800; color:#92400e; margin-bottom:4px;">💡 Saran Perbaikan &amp; Rencana Aksi Kelas</div>
+            <div style="font-size:11.5px; font-weight:800; color:#92400e; margin-bottom:4px;">🤝 Saran Perbaikan &amp; Kerja Sama Kelas (Untuk Siswa)</div>
             <ul style="margin:0; padding-left:16px; font-size:10.5px; color:#78350f; line-height:1.5;">
               ${actionSuggestions.map(s => `<li style="margin-bottom:2px;">${s}</li>`).join('')}
             </ul>
@@ -6319,16 +6326,10 @@
           setText('certRightSignName', certCfg.rightSignName || '-');
         }
 
-        // Catatan Evaluasi Sensei pada Sertifikat
+        // Catatan Evaluasi Sensei tidak ditampilkan pada sertifikat
         const commentBox = document.getElementById('certSenseiCommentBox');
-        const commentText = document.getElementById('certSenseiCommentText');
-        if (commentBox && commentText) {
-          if (rec.senseiComment && String(rec.senseiComment).trim()) {
-            commentText.textContent = rec.senseiComment;
-            commentBox.classList.remove('hidden');
-          } else {
-            commentBox.classList.add('hidden');
-          }
+        if (commentBox) {
+          commentBox.classList.add('hidden');
         }
       }
 
@@ -6872,6 +6873,16 @@
         return true;
       });
 
+      const classFiltered = examResults.filter(r => {
+        const dStr = String(r.date || '').slice(0, 10);
+        if (dateFrom && dStr < dateFrom) return false;
+        if (dateTo && dStr > dateTo) return false;
+        if (selectedClass !== 'ALL' && normalizeClassName(r.className) !== selectedClass) return false;
+        if (selectedPath !== 'ALL' && r.path !== selectedPath) return false;
+        if (selectedPacket !== 'ALL' && String(r.packetCode || '') !== selectedPacket) return false;
+        return true;
+      });
+
       const passedCount = filtered.filter(r => r.passed).length;
       const failCount = filtered.length - passedCount;
       const passRate = filtered.length > 0 ? Math.round((passedCount / filtered.length) * 100) : 0;
@@ -6890,7 +6901,7 @@
 
       const targets = getClassEvaluationTargets(selectedClass !== 'ALL' ? selectedClass : '');
       syncChartModeDropdownForPath('senseiStudentChartModeSelect', selectedPath, filtered);
-      syncChartModeDropdownForPath('senseiClassChartModeSelect', selectedPath, filtered);
+      syncChartModeDropdownForPath('senseiClassChartModeSelect', selectedPath, classFiltered);
 
       const stuMode = document.getElementById('senseiStudentChartModeSelect')?.value || 'FINAL';
       const stuPoints = filtered.map(r => ({
@@ -6913,7 +6924,7 @@
 
       const clsMode = document.getElementById('senseiClassChartModeSelect')?.value || 'FINAL';
       const byDate = {};
-      filtered.forEach(r => {
+      classFiltered.forEach(r => {
         const dKey = String(r.date || '').slice(0, 10);
         if (!byDate[dKey]) byDate[dKey] = { date: dKey, scores: [], secMap: {} };
         byDate[dKey].scores.push(Number(r.totalScore) || 0);
@@ -6941,14 +6952,14 @@
         targetVal: targets.targetScore,
         color: '#4f46e5'
       });
-      renderSessionAveragePills('senseiClassSessionSummary', filtered);
+      renderSessionAveragePills('senseiClassSessionSummary', classFiltered);
 
-      syncAllStudentsSessionDropdown('senseiAllStudentsSessionSelect', filtered);
+      syncAllStudentsSessionDropdown('senseiAllStudentsSessionSelect', classFiltered);
       const sortAllMode = document.getElementById('senseiAllStudentsSortSelect')?.value || 'SCORE_DESC';
       const sesAllSel = document.getElementById('senseiAllStudentsSessionSelect')?.value || 'FOLLOW';
       const calcAllMode = document.getElementById('senseiAllStudentsCalcSelect')?.value || 'AVG';
       const effectiveAllMode = sesAllSel === 'FOLLOW' ? clsMode : sesAllSel;
-      renderClassAllStudentsBarChart('senseiClassAllStudentsChartContainer', selectedClass, filtered, sortAllMode, effectiveAllMode, calcAllMode);
+      renderClassAllStudentsBarChart('senseiClassAllStudentsChartContainer', selectedClass, classFiltered, sortAllMode, effectiveAllMode, calcAllMode);
       renderWrongQuestionsAnalysis(filtered);
 
       const thead = document.getElementById('senseiRecapTableHead');
@@ -7053,17 +7064,19 @@
       const sorted = isRecapNeedAttentionOnly
         ? baseSorted.filter(r => {
             const checkDrop = appRules.attentionCheckScoreDrop !== false;
-            const isDropped = checkDrop && deltaByResultId.has(String(r.id)) && deltaByResultId.get(String(r.id)) < 0;
-            return !r.passed || isDropped;
+            const dVal = deltaByResultId.has(String(r.id)) ? deltaByResultId.get(String(r.id)) : 0;
+            return !r.passed || (checkDrop && dVal < 0);
           })
         : baseSorted;
 
-      // Hitung jumlah ujian per NIS pada filter aktif untuk mendeteksi ujian ganda
-      const attemptCountByNis = {};
+      // Hitung jumlah ujian per NIS + Kode Paket pada filter aktif untuk mendeteksi ujian ganda yang sebenarnya
+      const attemptCountByNisPacket = {};
       sorted.forEach(r => {
-        const k = String(r.nis || '').trim();
-        if (!k) return;
-        attemptCountByNis[k] = (attemptCountByNis[k] || 0) + 1;
+        const nisKey = String(r.nis || '').trim();
+        if (!nisKey) return;
+        const pktKey = String(r.packetCode || r.volume || r.path || '').trim().toUpperCase();
+        const comboKey = `${nisKey}__${pktKey}`;
+        attemptCountByNisPacket[comboKey] = (attemptCountByNisPacket[comboKey] || 0) + 1;
       });
 
       // Susun baris tabel; jika filter kelas dipilih (dan bukan filter 1 siswa), sertakan siswa yang belum ujian
@@ -7082,9 +7095,12 @@
         }).join('');
 
         const nisKey = String(r.nis || '').trim();
-        const isDuplicate = (attemptCountByNis[nisKey] || 0) > 1;
+        const pktKey = String(r.packetCode || r.volume || r.path || '').trim().toUpperCase();
+        const comboKey = `${nisKey}__${pktKey}`;
+        const dupCount = attemptCountByNisPacket[comboKey] || 0;
+        const isDuplicate = dupCount > 1;
         const dupBadge = isDuplicate
-          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold">⚠️ Ganda (${attemptCountByNis[nisKey]}x)</span>`
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold">⚠️ Ganda (${dupCount}x)</span>`
           : '';
         const rankNo = rankByResultId.get(String(r.id)) || '-';
         const deltaVal = deltaByResultId.has(String(r.id)) ? deltaByResultId.get(String(r.id)) : null;
@@ -7940,24 +7956,31 @@
       const path = document.getElementById('filterBankPath')?.value || 'ALL';
       const secSel = document.getElementById('filterBankSection');
       const volSel = document.getElementById('filterBankVolume');
+      const prevSec = secSel?.value || 'ALL';
+      const prevVol = volSel?.value || 'ALL';
 
       if (secSel) {
         if (path === 'ALL') {
           secSel.innerHTML = `<option value="ALL">Semua Sesi</option>`;
+          secSel.value = 'ALL';
         } else if (path === 'KANJI') {
           secSel.innerHTML = `<option value="ALL">Semua Sesi</option><option value="kanji_yomi_imi">Kartu Kanji</option>`;
+          secSel.value = (prevSec === 'ALL' || prevSec === 'kanji_yomi_imi') ? prevSec : 'ALL';
         } else {
           const secs = PATH_SECTIONS[path] || [];
           secSel.innerHTML = `<option value="ALL">Semua Sesi</option>` + secs.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`).join('');
+          secSel.value = (prevSec === 'ALL' || secs.some(s => s.id === prevSec)) ? prevSec : 'ALL';
         }
       }
 
       if (volSel) {
         if (path === 'ALL') {
           volSel.innerHTML = `<option value="ALL">Semua Volume</option>`;
+          volSel.value = 'ALL';
         } else {
           const vols = getVolumesForPath(path);
           volSel.innerHTML = `<option value="ALL">Semua Volume</option>` + vols.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+          volSel.value = (prevVol === 'ALL' || vols.includes(prevVol)) ? prevVol : 'ALL';
         }
       }
       renderSenseiQuestionBank();
@@ -8908,6 +8931,75 @@
       const modal = document.getElementById('senseiCommentModal');
       modal?.classList.remove('hidden');
       modal?.classList.add('flex');
+    }
+
+    function closeSenseiCommentModal() {
+      const modal = document.getElementById('senseiCommentModal');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
+      pendingCommentResultId = null;
+    }
+
+    function buildAutoSenseiCommentText(rec) {
+      if (!rec) return '';
+      const breakdown = Array.isArray(rec.sectionBreakdown) ? rec.sectionBreakdown : [];
+      const sortedSecs = breakdown.slice().sort((a, b) => (Number(a.percent) || 0) - (Number(b.percent) || 0));
+      const weakest = sortedSecs[0];
+      const strongest = sortedSecs[sortedSecs.length - 1];
+      const parts = [];
+      if (rec.passed) {
+        parts.push(`Kerja bagus, ${rec.studentName || 'peserta'}! Kamu telah LULUS dengan skor ${rec.totalScore}.`);
+      } else {
+        parts.push(`Tetap semangat, ${rec.studentName || 'peserta'}! Skor saat ini ${rec.totalScore} (batas lulus ${rec.passThreshold || 200}).`);
+      }
+      if (strongest && Number(strongest.percent) >= 80) {
+        parts.push(`Penguasaan terbaik ada di sesi ${String(strongest.label || strongest.sectionId).replace(/^\d+\.\s*/, '')} (${strongest.percent}%).`);
+      }
+      if (weakest && Number(weakest.percent) < 80) {
+        parts.push(`Fokuskan latihan tambahan pada sesi ${String(weakest.label || weakest.sectionId).replace(/^\d+\.\s*/, '')} (${weakest.percent}%) agar hasil berikutnya lebih optimal.`);
+      }
+      if (Number(rec.violations) > 0) {
+        parts.push(`Mohon jaga fokus selama ujian (tercatat ${rec.violations}x pelanggaran pindah tab).`);
+      }
+      return parts.join(' ');
+    }
+
+    function generateAutoSenseiComment() {
+      if (!pendingCommentResultId) return;
+      const rec = examResults.find(r => String(r.id) === String(pendingCommentResultId));
+      if (!rec) return;
+      const ta = document.getElementById('senseiCommentTextarea');
+      if (ta) ta.value = buildAutoSenseiCommentText(rec);
+    }
+
+    function saveSenseiComment() {
+      if (!pendingCommentResultId) return closeSenseiCommentModal();
+      const rec = examResults.find(r => String(r.id) === String(pendingCommentResultId));
+      if (rec) {
+        rec.senseiComment = (document.getElementById('senseiCommentTextarea')?.value || '').trim();
+        saveAllToLocalStorage();
+        renderSenseiRecapAndCharts();
+        if (canSyncToServer()) pushAllToServer(false);
+        showAppToast('Catatan evaluasi Sensei berhasil disimpan!', 'SUCCESS');
+      }
+      closeSenseiCommentModal();
+    }
+
+    function autoFillAllEmptySenseiComments() {
+      let count = 0;
+      examResults.forEach(r => {
+        if (!r.senseiComment || !String(r.senseiComment).trim()) {
+          r.senseiComment = buildAutoSenseiCommentText(r);
+          count++;
+        }
+      });
+      if (count === 0) {
+        return showAppToast('Seluruh data ujian sudah memiliki komentar evaluasi.', 'INFO');
+      }
+      saveAllToLocalStorage();
+      renderSenseiRecapAndCharts();
+      if (canSyncToServer()) pushAllToServer(false);
+      showAppToast(`${count} komentar evaluasi berhasil diisi otomatis!`, 'SUCCESS');
     }
 
     let pendingRemedialQuestions = [];
