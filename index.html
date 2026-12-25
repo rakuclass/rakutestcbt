@@ -1523,9 +1523,15 @@
                   <button type="button" onclick="deleteFilteredBankVolume()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
                     🗑️ Hapus Vol
                   </button>
+                  <button id="toggleBankListBtn" type="button" onclick="toggleBankQuestionListVisibility()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
+                    👁️ Tampilkan Soal
+                  </button>
                 </div>
               </div>
-              <div id="senseiQuestionListContainer" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+              <div id="senseiQuestionListContainer" class="hidden space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+              <div id="senseiQuestionListPlaceholder" class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500 text-center">
+                Daftar Bank Soal disembunyikan agar perpindahan tab instan. Klik <strong>👁️ Tampilkan Soal</strong> untuk memuat daftar soal.
+              </div>
             </div>
           </div>
         </div>
@@ -2069,9 +2075,14 @@
               <h3 class="text-sm font-extrabold text-slate-900">🔍 Filter Rekap Nilai & Evaluasi Kelas</h3>
               <p class="text-[11px] text-slate-500">Pilih Kelas agar daftar Siswa dan Kode Paket menyesuaikan otomatis.</p>
             </div>
-            <button type="button" onclick="resetRecapFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer">
-              ↺ Reset Filter
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="toggleTab4ContentBtn" type="button" onclick="toggleTab4RecapVisibility()" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
+                👁️ Tampilkan Grafik & Rekap
+              </button>
+              <button type="button" onclick="resetRecapFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer">
+                ↺ Reset Filter
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
@@ -2134,6 +2145,11 @@
           </div>
         </div>
 
+        <div id="senseiTab4LazyPlaceholder" class="p-6 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-xs text-slate-500 shadow-xs">
+          Grafik evaluasi, analisis soal salah, dan tabel rekap disembunyikan agar perpindahan ke <strong>Tab 4</strong> instan. Klik <strong>👁️ Tampilkan Grafik &amp; Rekap</strong> di atas untuk memuatnya.
+        </div>
+
+        <div id="senseiTab4HeavyContent" class="hidden space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div id="senseiStudentChartCard" class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2297,6 +2313,7 @@
               <tbody id="senseiRecapTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
+        </div>
         </div>
       </div>
     </section>
@@ -2624,7 +2641,9 @@
     let isLobbyAllStudentsChartHidden = false;
     let isFormRubyPreviewOn = true;
     let isQuestionPromptFuriganaEnabled = true;
-
+    let bankQuestionRenderLimit = 40;
+    let isBankQuestionListVisible = false;
+    let isTab4RecapVisible = false;
     let activeExam = null;
     let examTimerInterval = null;
     let cheatFreezeInterval = null;
@@ -2834,7 +2853,7 @@
         if (String(mediaType).toUpperCase() === 'AUDIO') {
           return `https://drive.google.com/uc?export=download&id=${driveId}`;
         }
-        return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
+        return `https://lh3.googleusercontent.com/d/${driveId}=w1200`;
       }
       return s;
     }
@@ -2846,16 +2865,17 @@
       if (driveId) {
         if (step === 0) {
           imgEl.dataset.fallbackStep = '1';
-          imgEl.src = `https://lh3.googleusercontent.com/d/${driveId}=w1200`;
+          imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
           return;
         }
         if (step === 1) {
           imgEl.dataset.fallbackStep = '2';
-          imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
+          imgEl.src = `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
           return;
         }
       }
       imgEl.onerror = null;
+      imgEl.classList.add('hidden');
     }
 
     let currentPreviewChartDataUrl = '';
@@ -3529,7 +3549,13 @@
         localStorage.setItem(STORAGE_KEYS.RULES, JSON.stringify(appRules));
         localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentList));
         localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(managedClasses));
-        localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(examResults));
+        // Simpan versi ringkas examResults ke localStorage agar tidak melebihi batas ±5 MB
+        const compactResultsForStorage = examResults.map(r => {
+          if (!r || typeof r !== 'object') return r;
+          const { questionDetails, ...rest } = r;
+          return { ...rest, questionDetails: [] };
+        });
+        localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(compactResultsForStorage));
         localStorage.setItem(STORAGE_KEYS.VOLUMES, JSON.stringify(customVolumesByPath));
         localStorage.setItem(STORAGE_KEYS.PACKETS, JSON.stringify(examPacketCodes));
         localStorage.setItem(STORAGE_KEYS.RUBY_DICT, JSON.stringify(learnedRubyDict));
@@ -3687,8 +3713,19 @@
       recalculateAbsenNumbers();
       saveAllToLocalStorage();
       renderSenseiStudentsTable();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['students']);
       showAppToast('Nomor absen berhasil diurutkan ulang A–Z per kelas.', 'SUCCESS');
+    }
+
+    function updateSingleStudentAbsen(nis, newAbsen) {
+      const st = studentList.find(s => String(s.nis) === String(nis));
+      const num = parseInt(newAbsen, 10);
+      if (!st || isNaN(num) || num < 1) return;
+      st.absenNo = num;
+      st.customAbsen = true;
+      saveAllToLocalStorage();
+      renderSenseiStudentsTable();
+      if (canSyncToServer()) pushPartialToServer(['students']);
     }
 
     function updateSingleStudentAbsen(nis, newAbsen) {
@@ -3762,8 +3799,17 @@
       saveAllToLocalStorage();
       syncAllClassDropdowns();
       renderManagedClassesBadges();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['classes']);
       showAppToast(`Kelas "${name}" ditambahkan.`, 'SUCCESS');
+    }
+
+    function removeManagedClassBySensei(clsName) {
+      managedClasses = managedClasses.filter(c => c !== clsName);
+      if (managedClasses.length === 0) managedClasses = ['Kelas A'];
+      saveAllToLocalStorage();
+      syncAllClassDropdowns();
+      renderManagedClassesBadges();
+      if (canSyncToServer()) pushPartialToServer(['classes']);
     }
 
     function removeManagedClassBySensei(clsName) {
@@ -3805,7 +3851,7 @@
         if (bubble) bubble.classList.add('hidden', 'opacity-0');
       }
       applyFuriganaVisibility();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
     function applyFuriganaVisibility() {
@@ -3870,32 +3916,99 @@
       }
     }
 
-    function loginStudentAccount() {
-      const nis = (document.getElementById('loginNisInput')?.value || '').trim();
-      if (!nis) return showAppToast('Masukkan Nomor Induk Siswa (NIS) Anda.', 'ERROR');
+    function checkAndShowAutoSaveBanner() {
+      const banner = document.getElementById('autoSaveResumeBanner');
+      const desc = document.getElementById('autoSaveResumeDesc');
+      if (!banner) return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
+        if (!raw || !activeStudent) {
+          banner.classList.add('hidden');
+          return;
+        }
+        const saved = JSON.parse(raw);
+        if (!saved || saved.status !== 'RUNNING' || String(saved.studentNis || '') !== String(activeStudent.nis || '')) {
+          banner.classList.add('hidden');
+          return;
+        }
+        if (desc) {
+          const answeredCount = Object.keys(saved.answers || {}).length;
+          desc.textContent = `${getPathDisplayName(saved.path)} (${saved.packetCode || '-'}) • ${answeredCount} soal terjawab`;
+        }
+        banner.classList.remove('hidden');
+      } catch (e) {
+        banner.classList.add('hidden');
+      }
+    }
 
-      const found = studentList.find(s => String(s.nis).trim() === nis);
+    function resumeAutoSavedExam() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
+        if (!raw) return showAppToast('Tidak ada data ujian tersimpan.', 'INFO');
+        const saved = JSON.parse(raw);
+        if (!saved || !Array.isArray(saved.slides) || saved.slides.length === 0) {
+          discardAutoSavedExam();
+          return showAppToast('Data ujian tersimpan tidak lengkap.', 'ERROR');
+        }
+        activeExam = saved;
+        document.getElementById('autoSaveResumeBanner')?.classList.add('hidden');
+        document.getElementById('compactExamTitle').textContent = `${getPathDisplayName(activeExam.path)} (${activeExam.packetCode || '-'})`;
+        if (activeStudent) {
+          document.getElementById('compactStudentInfo').textContent = `${activeStudent.name} (${activeStudent.nis})`;
+        }
+        document.getElementById('oneWayBadge')?.classList.toggle('hidden', !activeExam.oneWay);
+        switchMainView('viewExam');
+        renderCurrentExamSlide();
+        startExamCountdownTimer();
+        showAppToast('Ujian dilanjutkan dari Auto-Save.', 'SUCCESS');
+      } catch (e) {
+        showAppToast('Gagal melanjutkan ujian dari Auto-Save.', 'ERROR');
+      }
+    }
+
+    function discardAutoSavedExam() {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.AUTOSAVE_EXAM);
+      } catch (e) {}
+      document.getElementById('autoSaveResumeBanner')?.classList.add('hidden');
+      showAppToast('Data Auto-Save ujian dihapus.', 'INFO');
+    }
+
+    async function loginStudentAccount() {
+      const nis = String(document.getElementById('loginNisInput')?.value || '').trim();
+      if (!nis) {
+        return showAppToast('Masukkan NIS Anda terlebih dahulu.', 'ERROR');
+      }
+
+      let found = studentList.find(s => String(s.nis).trim() === nis);
+      if (!found && canSyncToServer()) {
+        showAppToast('Mencari akun siswa di server...', 'INFO');
+        await pullAllFromServer(false);
+        found = studentList.find(s => String(s.nis).trim() === nis);
+      }
+
       if (!found) {
-        return showAppToast(`NIS "${nis}" tidak ditemukan. Silakan daftar akun baru terlebih dahulu.`, 'ERROR');
+        return showAppToast(`Akun dengan NIS "${nis}" tidak ditemukan. Silakan daftar akun baru atau hubungi Sensei.`, 'ERROR');
       }
-      if (String(found.status).toUpperCase() === 'NONAKTIF') {
-        return showAppToast('Akun Anda sedang dinonaktifkan oleh Sensei.', 'ERROR');
+      if (String(found.status || 'AKTIF').toUpperCase() === 'NONAKTIF') {
+        return showAppToast('Akun siswa ini sedang dinonaktifkan oleh Sensei.', 'ERROR');
       }
+
       setActiveStudentAccount(found);
       showAppToast(`Selamat datang, ${found.name}!`, 'SUCCESS');
     }
 
     function registerNewStudentAccount() {
-      const name = (document.getElementById('regNameInput')?.value || '').trim();
-      const dob = (document.getElementById('regDobInput')?.value || '').trim();
-      const nis = (document.getElementById('regNisInput')?.value || '').trim();
+      const name = String(document.getElementById('regNameInput')?.value || '').trim();
+      const dob = String(document.getElementById('regDobInput')?.value || '').trim();
+      const nis = String(document.getElementById('regNisInput')?.value || '').trim();
       const className = normalizeClassName(document.getElementById('regClassInput')?.value || '');
 
       if (!name || !nis || !className) {
         return showAppToast('Nama Lengkap, NIS, dan Kelas wajib diisi.', 'ERROR');
       }
       if (studentList.some(s => String(s.nis).trim() === nis)) {
-        return showAppToast(`NIS "${nis}" sudah terdaftar. Silakan masuk melalui tab Masuk Akun.`, 'ERROR');
+        return showAppToast(`NIS "${nis}" sudah terdaftar. Silakan gunakan tab Masuk Akun.`, 'ERROR');
       }
 
       const newStudent = {
@@ -3905,17 +4018,16 @@
         name,
         dob: dob || '2005-01-01',
         className,
+        photoUrl: '',
         status: 'AKTIF'
       };
       studentList.push(newStudent);
       recalculateAbsenNumbers();
       saveAllToLocalStorage();
-      syncAllClassDropdowns();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['students']);
 
-      const created = studentList.find(s => String(s.nis) === nis) || newStudent;
-      setActiveStudentAccount(created);
-      showAppToast('Akun siswa berhasil dibuat dan diaktifkan!', 'SUCCESS');
+      setActiveStudentAccount(newStudent);
+      showAppToast(`Akun berhasil dibuat! Selamat datang, ${newStudent.name}.`, 'SUCCESS');
     }
 
     function setActiveStudentAccount(student) {
@@ -5264,9 +5376,492 @@
       updateExamBottomButtons();
     }
 
+    function renderExamSidebarNavigation() {
+      if (!activeExam) return;
+      const secListEl = document.getElementById('examSectionList');
+      const gridEl = document.getElementById('questionNumberGrid');
+      const progEl = document.getElementById('examSectionProgressText');
+
+      const curSlide = activeExam.slides[activeExam.currentSlideIdx];
+      const curSecId = curSlide ? curSlide.sectionId : '';
+      const curSecOrder = (activeExam.sections || []).findIndex(s => s.id === curSecId);
+
+      if (secListEl) {
+        secListEl.innerHTML = (activeExam.sections || []).map((sec, secIdx) => {
+          const isCurrent = sec.id === curSecId;
+          const lockedByOneWay = activeExam.oneWay && secIdx < curSecOrder;
+          return `
+            <button type="button" ${lockedByOneWay ? 'disabled' : ''} onclick="jumpToSlide(${sec.startSlideIdx})"
+              class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-between gap-1 ${isCurrent ? 'bg-emerald-700 text-white shadow-xs' : lockedByOneWay ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white hover:bg-emerald-50 text-slate-700 border border-slate-200 cursor-pointer'}">
+              <span class="truncate">${escapeHtml(sec.label)}</span>
+              <span class="text-[10px] opacity-80 shrink-0">${sec.questionCount} soal</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (gridEl) {
+        const secSlides = activeExam.slides
+          .map((s, idx) => ({ s, idx }))
+          .filter(item => item.s.sectionId === curSecId);
+
+        let answeredInSec = 0;
+        let totalInSec = 0;
+
+        gridEl.innerHTML = secSlides.map(({ s, idx }) => {
+          const isCur = idx === activeExam.currentSlideIdx;
+          const allAnswered = s.questions.every(isQuestionAnswered);
+          const isFlagged = Boolean(activeExam.flaggedSlides && activeExam.flaggedSlides[idx]);
+          // Dalam satu sesi yang sama, siswa tetap bebas memilih nomor soal
+          const locked = false;
+
+          s.questions.forEach(q => {
+            totalInSec += 1;
+            if (isQuestionAnswered(q)) answeredInSec += 1;
+          });
+
+          const firstQ = s.questions[0];
+          const lastQ = s.questions[s.questions.length - 1];
+          const label = s.questions.length > 1 ? `${firstQ._secNum}-${lastQ._secNum}` : `${firstQ._secNum}`;
+
+          let btnCls = 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
+          if (locked) btnCls = 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed';
+          else if (isCur) btnCls = 'bg-indigo-700 text-white border-indigo-800 ring-2 ring-indigo-300';
+          else if (isFlagged) btnCls = 'bg-amber-400 text-slate-950 border-amber-500';
+          else if (allAnswered) btnCls = 'bg-emerald-600 text-white border-emerald-700';
+
+          return `
+            <button type="button" ${locked ? 'disabled' : ''} onclick="jumpToSlide(${idx})"
+              class="h-8 rounded-lg border text-[11px] font-extrabold transition flex items-center justify-center ${btnCls} ${locked ? '' : 'cursor-pointer'}">
+              ${label}
+            </button>
+          `;
+        }).join('');
+
+        if (progEl) {
+          progEl.textContent = `${answeredInSec}/${totalInSec} Terjawab`;
+        }
+      }
+    }
+
+    function updateExamBottomButtons() {
+      if (!activeExam) return;
+      const prevBtn = document.getElementById('prevQuestionBtn');
+      const nextBtn = document.getElementById('nextQuestionBtn');
+      const flagTxt = document.getElementById('flagBtnText');
+      const flagBtn = document.getElementById('flagQuestionBtn');
+
+      const isFirst = activeExam.currentSlideIdx <= 0;
+      const isLast = activeExam.currentSlideIdx >= activeExam.slides.length - 1;
+      const curSlide = activeExam.slides[activeExam.currentSlideIdx];
+      const prevSlideObj = !isFirst ? activeExam.slides[activeExam.currentSlideIdx - 1] : null;
+      const prevIsDifferentSection = Boolean(prevSlideObj && curSlide && prevSlideObj.sectionId !== curSlide.sectionId);
+
+      if (prevBtn) {
+        prevBtn.disabled = isFirst || (Boolean(activeExam.oneWay) && prevIsDifferentSection);
+      }
+      if (nextBtn) {
+        nextBtn.textContent = isLast ? 'Finish ✓' : 'Next >';
+      }
+      const isFlagged = Boolean(activeExam.flaggedSlides && activeExam.flaggedSlides[activeExam.currentSlideIdx]);
+      if (flagTxt) flagTxt.textContent = isFlagged ? 'Batal Ragu' : 'Ragu';
+      if (flagBtn) {
+        flagBtn.className = isFlagged
+          ? 'px-3 py-2 rounded-xl bg-amber-500 text-slate-950 border border-amber-400 text-xs font-extrabold flex items-center gap-1.5 transition shrink-0 cursor-pointer'
+          : 'px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs font-bold flex items-center gap-1.5 transition shrink-0 cursor-pointer';
+      }
+    }
+
+    function selectSingleChoiceAnswer(aKey, val) {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      activeExam.answers[aKey] = String(val);
+      renderCurrentExamSlide();
+      try {
+        localStorage.setItem(STORAGE_KEYS.AUTOSAVE_EXAM, JSON.stringify({ ...activeExam, studentNis: activeStudent?.nis || '' }));
+      } catch (e) {}
+    }
+
+    function selectKanjiPartAnswer(aKey, part, val) {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      const prev = (activeExam.answers[aKey] && typeof activeExam.answers[aKey] === 'object') ? activeExam.answers[aKey] : {};
+      activeExam.answers[aKey] = { ...prev, [part]: String(val) };
+      renderCurrentExamSlide();
+      try {
+        localStorage.setItem(STORAGE_KEYS.AUTOSAVE_EXAM, JSON.stringify({ ...activeExam, studentNis: activeStudent?.nis || '' }));
+      } catch (e) {}
+    }
+
+    function pickSusunKalimatPiece(aKey, optNum) {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      const cur = Array.isArray(activeExam.answers[aKey]) ? activeExam.answers[aKey].slice() : [];
+      if (cur.includes(String(optNum)) || cur.length >= 4) return;
+      cur.push(String(optNum));
+      activeExam.answers[aKey] = cur;
+      renderCurrentExamSlide();
+      try {
+        localStorage.setItem(STORAGE_KEYS.AUTOSAVE_EXAM, JSON.stringify({ ...activeExam, studentNis: activeStudent?.nis || '' }));
+      } catch (e) {}
+    }
+
+    function resetSusunKalimatAnswer(aKey) {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      activeExam.answers[aKey] = [];
+      renderCurrentExamSlide();
+      try {
+        localStorage.setItem(STORAGE_KEYS.AUTOSAVE_EXAM, JSON.stringify({ ...activeExam, studentNis: activeStudent?.nis || '' }));
+      } catch (e) {}
+    }
+
+    function jumpToSlide(idx) {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      const target = Number(idx);
+      if (isNaN(target) || target < 0 || target >= activeExam.slides.length) return;
+      const curSlide = activeExam.slides[activeExam.currentSlideIdx];
+      const targetSlide = activeExam.slides[target];
+      const curSecOrder = (activeExam.sections || []).findIndex(s => s.id === (curSlide ? curSlide.sectionId : ''));
+      const targetSecOrder = (activeExam.sections || []).findIndex(s => s.id === (targetSlide ? targetSlide.sectionId : ''));
+      if (activeExam.oneWay && targetSecOrder < curSecOrder) {
+        return showAppToast('Mode Satu Arah aktif: tidak dapat kembali ke sesi sebelumnya.', 'INFO');
+      }
+      activeExam.currentSlideIdx = target;
+      renderCurrentExamSlide();
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    function prevSlide() {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      if (activeExam.currentSlideIdx > 0) {
+        const curSlide = activeExam.slides[activeExam.currentSlideIdx];
+        const prevSlideObj = activeExam.slides[activeExam.currentSlideIdx - 1];
+        if (activeExam.oneWay && prevSlideObj && curSlide && prevSlideObj.sectionId !== curSlide.sectionId) {
+          return showAppToast('Mode Satu Arah aktif: tidak dapat kembali ke sesi sebelumnya.', 'INFO');
+        }
+        activeExam.currentSlideIdx -= 1;
+        renderCurrentExamSlide();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    }
+
+    function nextSlide() {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      if (activeExam.currentSlideIdx < activeExam.slides.length - 1) {
+        activeExam.currentSlideIdx += 1;
+        renderCurrentExamSlide();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else {
+        confirmFinishExam();
+      }
+    }
+
+    function toggleFlagCurrentSlide() {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      if (!activeExam.flaggedSlides) activeExam.flaggedSlides = {};
+      const idx = activeExam.currentSlideIdx;
+      activeExam.flaggedSlides[idx] = !activeExam.flaggedSlides[idx];
+      renderExamSidebarNavigation();
+      updateExamBottomButtons();
+    }
+
+    // ==================== SELESAI UJIAN & PERHITUNGAN SKOR ====================
+    function confirmFinishExam() {
+      if (!activeExam || activeExam.status !== 'RUNNING') return;
+      let totalQ = 0;
+      let answeredQ = 0;
+      let flaggedCount = 0;
+
+      (activeExam.slides || []).forEach((s, idx) => {
+        if (activeExam.flaggedSlides && activeExam.flaggedSlides[idx]) flaggedCount += 1;
+        (s.questions || []).forEach(q => {
+          totalQ += 1;
+          if (isQuestionAnswered(q)) answeredQ += 1;
+        });
+      });
+
+      const unansweredQ = Math.max(0, totalQ - answeredQ);
+      const ansEl = document.getElementById('finishConfirmAnsweredText');
+      const unEl = document.getElementById('finishConfirmUnansweredText');
+      const flgEl = document.getElementById('finishConfirmFlaggedText');
+      if (ansEl) ansEl.textContent = `${answeredQ} / ${totalQ} Soal`;
+      if (unEl) unEl.textContent = `${unansweredQ} Soal`;
+      if (flgEl) flgEl.textContent = `${flaggedCount} Soal`;
+
+      const modal = document.getElementById('finishExamConfirmModal');
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
+    }
+
+    function closeFinishExamModal() {
+      const modal = document.getElementById('finishExamConfirmModal');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
+    }
+
+    function proceedFinishExamNow() {
+      if (!activeExam) return;
+      closeFinishExamModal();
+      stopCurrentAudioPlayback();
+      if (examTimerInterval) {
+        clearInterval(examTimerInterval);
+        examTimerInterval = null;
+      }
+      if (cheatFreezeInterval) {
+        clearInterval(cheatFreezeInterval);
+        cheatFreezeInterval = null;
+      }
+      document.getElementById('cheatFreezeOverlay')?.classList.add('hidden');
+      document.getElementById('cheatFreezeOverlay')?.classList.remove('flex');
+
+      activeExam.status = 'FINISHED';
+      const elapsedSec = Math.max(0, Math.round((Date.now() - (activeExam.startTimeMs || Date.now())) / 1000));
+      const eMin = Math.floor(elapsedSec / 60);
+      const eSec = elapsedSec % 60;
+      const durationStr = `${eMin}m ${eSec}s`;
+
+      const questionDetails = [];
+      const secStats = {};
+      let totalCorrectUnits = 0;
+      let totalUnits = 0;
+
+      (activeExam.slides || []).forEach(slide => {
+        const sId = normalizeSectionId(slide.sectionId) || 'default';
+        if (!secStats[sId]) {
+          secStats[sId] = { sectionId: sId, label: slide.sectionLabel || sId, correct: 0, total: 0 };
+        }
+        (slide.questions || []).forEach(q => {
+          const aKey = getAnswerStorageKey(q);
+          const rawAns = activeExam.answers ? activeExam.answers[aKey] : '';
+          let isCorrect = false;
+          let userAnswerText = 'Tidak dijawab';
+          let correctAnswerText = '';
+
+          if (q.path === 'KANJI') {
+            const ansObj = (rawAns && typeof rawAns === 'object') ? rawAns : {};
+            const rOpts = q.readingOptions || q.options || [];
+            const mOpts = q.meaningOptions || [];
+            const rCorr = String(q.readingCorrect || q.correct || '1').trim();
+            const mCorr = String(q.meaningCorrect || '1').trim();
+            const rOk = String(ansObj.reading || '') === rCorr;
+            const mOk = String(ansObj.meaning || '') === mCorr;
+            isCorrect = rOk && mOk;
+            const uRead = ansObj.reading ? (rOpts[Number(ansObj.reading) - 1] || ansObj.reading) : '-';
+            const uMean = ansObj.meaning ? (mOpts[Number(ansObj.meaning) - 1] || ansObj.meaning) : '-';
+            userAnswerText = `Baca: ${uRead} | Arti: ${uMean}`;
+            correctAnswerText = `Baca: ${rOpts[Number(rCorr) - 1] || '-'} | Arti: ${mOpts[Number(mCorr) - 1] || '-'}`;
+          } else if (isSusunKalimatQuestion(q)) {
+            const arr = Array.isArray(rawAns) ? rawAns.map(String) : [];
+            const userOrderStr = arr.join(',');
+            const corrOrderStr = String(q.correct || '1,2,3,4').replace(/\s+/g, '');
+            isCorrect = userOrderStr === corrOrderStr;
+            userAnswerText = arr.length > 0 ? arr.map(n => (q.options || [])[Number(n) - 1] || n).join(' → ') : 'Tidak dijawab';
+            correctAnswerText = corrOrderStr.split(',').map(n => (q.options || [])[Number(n) - 1] || n).join(' → ');
+          } else {
+            const corrStr = String(q.correct || '1').trim();
+            isCorrect = String(rawAns || '').trim() === corrStr;
+            userAnswerText = rawAns ? ((q.options || [])[Number(rawAns) - 1] || String(rawAns)) : 'Tidak dijawab';
+            correctAnswerText = (q.options || [])[Number(corrStr) - 1] || corrStr;
+          }
+
+          secStats[sId].total += 1;
+          totalUnits += 1;
+          if (isCorrect) {
+            secStats[sId].correct += 1;
+            totalCorrectUnits += 1;
+          }
+
+          questionDetails.push({
+            qId: q.id,
+            qNum: q._origSecNum || q._secNum || 0,
+            displayedQNum: q._secNum || 0,
+            section: sId,
+            sectionLabel: slide.sectionLabel || sId,
+            path: q.path,
+            passage: q.passage || '',
+            audioUrl: q.audioUrl || '',
+            audioTts: q.audioTts || '',
+            imageUrl: q.imageUrl || '',
+            prompt: q.prompt || '',
+            options: q.options || [],
+            readingOptions: q.readingOptions || q.options || [],
+            meaningOptions: q.meaningOptions || [],
+            readingCorrect: q.readingCorrect || q.correct || '1',
+            meaningCorrect: q.meaningCorrect || '1',
+            correct: q.correct || '1',
+            userAnswer: Array.isArray(rawAns) ? rawAns.join(',') : (typeof rawAns === 'object' ? '' : String(rawAns || '')),
+            userAnswerText,
+            correctAnswerText,
+            isOrder: isSusunKalimatQuestion(q),
+            isCorrect,
+            explanation: q.explanation || ''
+          });
+        });
+      });
+
+      const path = activeExam.path || 'JFT';
+      const isJlpt = path === 'JLPT';
+      const sectionBreakdown = Object.values(secStats).map(st => {
+        const pct = st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0;
+        const secScore = isJlpt ? Math.round((pct / 100) * 60) : Math.round(10 + (pct / 100) * 240);
+        return {
+          sectionId: st.sectionId,
+          label: st.label,
+          correct: st.correct,
+          total: st.total,
+          percent: pct,
+          score: secScore
+        };
+      });
+
+      const rawPct = totalUnits > 0 ? Math.round((totalCorrectUnits / totalUnits) * 100) : 0;
+      const violations = Number(activeExam.violations) || 0;
+      const penaltyPoints = violations * (Number(appRules.cheatPenaltyPoints) || 0);
+
+      let totalScore = isJlpt
+        ? Math.max(0, sectionBreakdown.reduce((acc, s) => acc + (Number(s.score) || 0), 0) - penaltyPoints)
+        : Math.max(10, Math.round(10 + (rawPct / 100) * 240) - penaltyPoints);
+
+      let passThreshold = 200;
+      if (path === 'JFT') passThreshold = Number(appRules.jftPassScore) || 200;
+      else if (path === 'DAILY') passThreshold = Number(appRules.dailyPassScore) || 175;
+      else if (path === 'JLPT') {
+        const lvl = activeExam.level || 'N5';
+        passThreshold = Number(appRules.jlptPassScores?.[lvl]) || 80;
+      } else if (path === 'KOTOBA') passThreshold = Number(appRules.kotobaPassScore) || 180;
+      else if (path === 'KANJI') passThreshold = Number(appRules.kanjiPassScore) || 180;
+
+      const jlptMinSec = Number(appRules.jlptSectionMinScore) || 19;
+      const passed = isJlpt
+        ? (totalScore >= passThreshold && sectionBreakdown.every(s => (Number(s.score) || 0) >= jlptMinSec))
+        : (totalScore >= passThreshold);
+
+      const record = {
+        id: `res_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        date: new Date().toISOString().slice(0, 10),
+        durationStr,
+        nis: activeStudent?.nis || '-',
+        studentName: activeStudent?.name || 'Peserta',
+        className: activeStudent?.className || 'Kelas A',
+        dob: activeStudent?.dob || '-',
+        absenNo: activeStudent?.absenNo || 1,
+        path,
+        volume: activeExam.volume || 'Vol. 1',
+        level: activeExam.level || '',
+        packetCode: activeExam.packetCode || '',
+        totalScore,
+        totalPercent: rawPct,
+        passThreshold,
+        passed,
+        violations,
+        penaltyPoints,
+        sectionBreakdown,
+        questionDetails,
+        senseiComment: '',
+        syncedToServer: false
+      };
+
+      examResults.push(record);
+      try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE_EXAM); } catch (e) {}
+      saveAllToLocalStorage();
+
+      resultViewReturnTarget = 'LOBBY';
+      renderResultCertificateView(record);
+      switchMainView('viewResult');
+
+      if (canSyncToServer()) {
+        syncSingleResultToServer(record, false);
+      }
+      showAppToast('Ujian selesai! Hasil dan sertifikat siap dilihat.', 'SUCCESS');
+    }
+
+    async function syncSingleResultToServer(record, showFeedback = false) {
+      if (!record || !canSyncToServer()) {
+        if (showFeedback) showAppToast('Server belum terhubung atau mode lokal aktif.', 'ERROR');
+        return false;
+      }
+
+      const retryBtn = document.getElementById('resultManualSyncBtn');
+      const setBtnBusy = (busy) => {
+        if (!retryBtn) return;
+        retryBtn.disabled = busy;
+        retryBtn.innerHTML = busy ? '⏳ Mengirim...' : '☁️ Kirim Ulang Nilai';
+      };
+
+      if (showFeedback) {
+        setBtnBusy(true);
+        showServerLoading('Mengirim Ulang Nilai...', 'Menghubungkan ke server Google Sheets, mohon tunggu...');
+      }
+
+      const payload = { action: 'submitResult', result: record };
+      if (isGasClientRuntime()) {
+        return new Promise(resolve => {
+          window.google.script.run
+            .withSuccessHandler(() => {
+              record.syncedToServer = true;
+              saveAllToLocalStorage();
+              updateResultSyncStatusIndicator(record);
+              if (showFeedback) {
+                hideServerLoading();
+                setBtnBusy(false);
+                showAppToast('Nilai berhasil dikirim & disimpan ke server!', 'SUCCESS');
+              }
+              resolve(true);
+            })
+            .withFailureHandler(() => {
+              updateResultSyncStatusIndicator(record);
+              if (showFeedback) {
+                hideServerLoading();
+                setBtnBusy(false);
+                showAppToast('Gagal mengirim nilai ke server. Periksa koneksi internet Anda.', 'ERROR');
+              }
+              resolve(false);
+            })
+            .apiSubmitResult(JSON.stringify(payload));
+        });
+      }
+      try {
+        const resp = await fetch(serverUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (resp.ok) {
+          record.syncedToServer = true;
+          saveAllToLocalStorage();
+          updateResultSyncStatusIndicator(record);
+          if (showFeedback) {
+            showAppToast('Nilai berhasil dikirim & disimpan ke server!', 'SUCCESS');
+          }
+          return true;
+        } else {
+          updateResultSyncStatusIndicator(record);
+          if (showFeedback) {
+            showAppToast('Server merespons gagal. Silakan coba beberapa saat lagi.', 'ERROR');
+          }
+          return false;
+        }
+      } catch (e) {
+        updateResultSyncStatusIndicator(record);
+        if (showFeedback) {
+          showAppToast('Gagal terhubung ke server. Periksa koneksi internet Anda.', 'ERROR');
+        }
+        return false;
+      } finally {
+        if (showFeedback) {
+          hideServerLoading();
+          setBtnBusy(false);
+        }
+      }
+    }
+
+    function retrySubmitDisplayedResultToServer() {
+      if (!currentDisplayedResultRecord || currentDisplayedResultRecord.id === 'preview_cert') return;
+      syncSingleResultToServer(currentDisplayedResultRecord, true);
+    }
+
     // ==================== PEMUTAR AUDIO CHOUKAI ====================
     let activeAudioFallbackIdx = 0;
     let activeAudioCandidates = [];
+    let isAudioLoading = false;
+    let isAudioPlaying = false;
 
     function buildAudioCandidateUrls(rawUrl) {
       const s = String(rawUrl || '').trim();
@@ -5307,7 +5902,54 @@
       return null;
     }
 
+    function preloadAudioIntoCache(rawUrl) {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return;
+      if (preloadedAudioBlobMap.has(trimmed)) return;
+      fetchAudioBlobFallback(trimmed).catch(() => {});
+    }
+
+    function getAudioKeyForCurrentSlide() {
+      if (!activeExam || !activeExam.slides) return 'slide_0';
+      const slide = activeExam.slides[activeExam.currentSlideIdx];
+      if (!slide) return `slide_${activeExam.currentSlideIdx}`;
+      if (slide.pairId) return `pair_${slide.pairId}`;
+      const firstQ = slide.questions && slide.questions[0];
+      return firstQ ? `q_${getAnswerStorageKey(firstQ)}` : `slide_${activeExam.currentSlideIdx}`;
+    }
+
+    function updateAudioButtonState() {
+      const btn = document.getElementById('playAudioBtn');
+      const remBadge = document.getElementById('audioPlayRemainingBadge');
+      if (!btn && !remBadge) return;
+      if (!activeExam) return;
+
+      const key = getAudioKeyForCurrentSlide();
+      const maxPlays = Math.max(1, Number(appRules.maxAudioPlays) || 2);
+      const used = (activeExam.audioPlayCounts && activeExam.audioPlayCounts[key]) || 0;
+      const remaining = Math.max(0, maxPlays - used);
+
+      if (remBadge) remBadge.textContent = `${remaining}x`;
+      if (btn) {
+        if (isAudioLoading) {
+          btn.disabled = true;
+          btn.innerHTML = '<span>⏳</span><span>Memuat...</span>';
+        } else if (isAudioPlaying) {
+          btn.disabled = true;
+          btn.innerHTML = '<span>🔊</span><span>Sedang Diputar...</span>';
+        } else if (remaining <= 0) {
+          btn.disabled = true;
+          btn.innerHTML = '<span>🔇</span><span>Batas Putar Habis</span>';
+        } else {
+          btn.disabled = false;
+          btn.innerHTML = '<span>🔊</span><span>Putar Audio Jepang</span>';
+        }
+      }
+    }
+
     function stopCurrentAudioPlayback() {
+      isAudioLoading = false;
+      isAudioPlaying = false;
       const audioEl = document.getElementById('hiddenHtmlAudioPlayer');
       if (audioEl) {
         try {
@@ -5321,6 +5963,7 @@
       }
       const statusEl = document.getElementById('audioPlayingStatus');
       if (statusEl) statusEl.textContent = '';
+      updateAudioButtonState();
     }
 
     function openDriveAudioEmbedFallback(driveId, onCountCallback) {
@@ -5380,6 +6023,7 @@
 
     function playCurrentSlideAudio() {
       if (!activeExam) return;
+      if (isAudioLoading || isAudioPlaying) return;
       const slide = activeExam.slides[activeExam.currentSlideIdx];
       if (!slide) return;
 
@@ -5403,6 +6047,10 @@
       const audioEl = document.getElementById('hiddenHtmlAudioPlayer');
       if (!audioEl) return;
 
+      // Kunci tombol otomatis selama proses memuat & menunggu audio mulai berputar
+      isAudioLoading = true;
+      updateAudioButtonState();
+
       const cachedBlob = preloadedAudioBlobMap.get(String(rawUrl).trim());
       activeAudioCandidates = cachedBlob ? [cachedBlob, ...buildAudioCandidateUrls(rawUrl)] : buildAudioCandidateUrls(rawUrl);
       activeAudioFallbackIdx = 0;
@@ -5413,6 +6061,14 @@
         if (playCountRecorded) return;
         playCountRecorded = true;
         activeExam.audioPlayCounts[key] = used + 1;
+        isAudioLoading = false;
+        isAudioPlaying = true;
+        updateAudioButtonState();
+      };
+
+      const releaseLoadingLock = () => {
+        isAudioLoading = false;
+        isAudioPlaying = false;
         updateAudioButtonState();
       };
 
@@ -5429,12 +6085,14 @@
                 recordPlayUsageOnce();
                 if (statusEl) statusEl.textContent = 'Sedang memutar audio...';
               }).catch(() => {
+                releaseLoadingLock();
                 if (statusEl) statusEl.textContent = 'Gagal memutar file audio.';
                 showAppToast('File audio tidak dapat diputar langsung. Pastikan izin link Google Drive publik ("Siapa saja yang memiliki link") dan ukuran file wajar.', 'ERROR');
               });
               return;
             }
           }
+          releaseLoadingLock();
           if (statusEl) statusEl.textContent = 'Gagal memutar file audio.';
           showAppToast('File audio tidak dapat diputar langsung. Pastikan izin link Google Drive publik ("Siapa saja yang memiliki link") dan ukuran file wajar.', 'ERROR');
           return;
@@ -5462,10 +6120,11 @@
       audioEl.onended = () => {
         const remAfter = Math.max(0, maxPlays - (activeExam.audioPlayCounts[key] || 0));
         if (statusEl) statusEl.textContent = remAfter > 0 ? 'Selesai diputar.' : 'Selesai (Batas putar habis).';
-        updateAudioButtonState();
+        releaseLoadingLock();
       };
       audioEl.onerror = () => {
         if (!playCountRecorded) tryNextCandidate();
+        else releaseLoadingLock();
       };
 
       tryNextCandidate();
@@ -5594,987 +6253,358 @@
       `;
     }
 
-    function selectSingleChoiceAnswer(qId, val) {
-      if (!activeExam) return;
-      activeExam.answers[qId] = val;
-      saveActiveExamProgress();
-      renderCurrentExamSlide();
-    }
+    function buildReviewQuestionCardHtml(d, isClassView = false) {
+      if (!d) return '';
+      const isCorrect = Boolean(d.isCorrect);
+      const badgeCls = isCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white';
+      const badgeText = isClassView ? 'Kunci & Pembahasan' : (isCorrect ? '✓ Benar' : '✕ Salah');
+      const cardBorderCls = isClassView ? 'border-slate-200 bg-white' : (isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40');
 
-    function selectKanjiPartAnswer(qId, part, val) {
-      if (!activeExam) return;
-      if (!activeExam.answers[qId] || typeof activeExam.answers[qId] !== 'object') {
-        activeExam.answers[qId] = {};
-      }
-      activeExam.answers[qId][part] = val;
-      saveActiveExamProgress();
-      renderCurrentExamSlide();
-    }
+      const passageHtml = d.passage && String(d.passage).trim()
+        ? `<div class="p-3 rounded-xl bg-slate-50 border border-indigo-200 jp-font text-xs sm:text-sm text-slate-800 whitespace-pre-line">${renderRubyForDisplay(d.passage)}</div>`
+        : '';
 
-    function pickSusunKalimatPiece(qId, optNum) {
-      if (!activeExam) return;
-      const cur = Array.isArray(activeExam.answers[qId]) ? activeExam.answers[qId].slice() : [];
-      if (cur.length >= 4 || cur.includes(optNum)) return;
-      cur.push(optNum);
-      activeExam.answers[qId] = cur;
-      saveActiveExamProgress();
-      renderCurrentExamSlide();
-    }
+      const audioScriptHtml = d.audioTts && String(d.audioTts).trim()
+        ? `<div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 jp-font"><strong class="font-sans">🎧 Naskah Audio:</strong><div class="mt-1 whitespace-pre-line">${renderRubyForDisplay(d.audioTts)}</div></div>`
+        : '';
 
-    function resetSusunKalimatAnswer(qId) {
-      if (!activeExam) return;
-      activeExam.answers[qId] = [];
-      saveActiveExamProgress();
-      renderCurrentExamSlide();
-    }
+      const imgHtml = d.imageUrl && String(d.imageUrl).trim()
+        ? `<div class="my-1.5"><img src="${escapeHtml(normalizeMediaUrlForDisplay(d.imageUrl, 'IMAGE'))}" onerror="handleDriveImageError(this, '${escapeHtml(d.imageUrl)}')" referrerpolicy="no-referrer" alt="Gambar Soal" class="max-h-48 rounded-xl border border-slate-200 object-contain bg-white" /></div>`
+        : '';
 
-    // ==================== AUTO-SAVE JAWABAN REAL-TIME ====================
-    function saveActiveExamProgress() {
-      if (!activeExam || activeExam.status !== 'RUNNING' || !activeStudent) return;
-      try {
-        const snapshot = {
-          nis: activeStudent.nis,
-          savedAt: new Date().toISOString(),
-          exam: activeExam
-        };
-        localStorage.setItem(STORAGE_KEYS.AUTOSAVE_EXAM, JSON.stringify(snapshot));
-      } catch (e) {}
-    }
-
-    function clearActiveExamProgress() {
-      try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE_EXAM); } catch (e) {}
-      document.getElementById('autoSaveResumeBanner')?.classList.add('hidden');
-    }
-
-    function checkAndShowAutoSaveBanner() {
-      const banner = document.getElementById('autoSaveResumeBanner');
-      const desc = document.getElementById('autoSaveResumeDesc');
-      if (!banner || !activeStudent) return;
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
-        if (!raw) { banner.classList.add('hidden'); return; }
-        const snap = JSON.parse(raw);
-        if (!snap || String(snap.nis) !== String(activeStudent.nis) || !snap.exam || snap.exam.status !== 'RUNNING') {
-          banner.classList.add('hidden');
-          return;
-        }
-        const mins = Math.floor((snap.exam.remainingSeconds || 0) / 60);
-        if (desc) desc.textContent = `Paket: ${snap.exam.packetCode || snap.exam.path} • Sisa waktu ±${mins} menit.`;
-        banner.classList.remove('hidden');
-      } catch (e) {
-        banner.classList.add('hidden');
-      }
-    }
-
-    function resumeAutoSavedExam() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
-        if (!raw) return;
-        const snap = JSON.parse(raw);
-        if (!snap || !snap.exam) return;
-        activeExam = snap.exam;
-        document.getElementById('compactExamTitle').textContent = `${getPathDisplayName(activeExam.path)} (${activeExam.packetCode})`;
-        document.getElementById('compactStudentInfo').textContent = `${activeStudent.name} (${activeStudent.nis})`;
-        document.getElementById('oneWayBadge')?.classList.toggle('hidden', !activeExam.oneWay);
-        switchMainView('viewExam');
-        renderCurrentExamSlide();
-        startExamCountdownTimer();
-        showAppToast('Ujian berhasil dilanjutkan dari simpanan otomatis!', 'SUCCESS');
-      } catch (e) {
-        showAppToast('Gagal memulihkan data ujian otomatis.', 'ERROR');
-      }
-    }
-
-    function discardAutoSavedExam() {
-      clearActiveExamProgress();
-      showAppToast('Simpanan ujian otomatis dihapus.', 'INFO');
-    }
-
-    function renderExamSidebarNavigation() {
-      if (!activeExam) return;
-      const curSlide = activeExam.slides[activeExam.currentSlideIdx];
-      const activeSecId = curSlide.sectionId;
-
-      const secListEl = document.getElementById('examSectionList');
-      if (secListEl) {
-        secListEl.innerHTML = activeExam.sections.map(sec => {
-          const isCurrent = sec.id === activeSecId;
-          const lockedBack = activeExam.oneWay && sec.startSlideIdx < activeExam.currentSlideIdx;
+      let answersHtml = '';
+      if (d.path === 'KANJI') {
+        const rOpts = d.readingOptions || d.options || [];
+        const mOpts = d.meaningOptions || [];
+        const rCorrIdx = Number(d.readingCorrect || d.correct || 1);
+        const mCorrIdx = Number(d.meaningCorrect || 1);
+        const renderKanjiOptList = (opts, corrIdx) => opts.map((opt, idx) => {
+          const num = idx + 1;
+          const isCorr = num === corrIdx;
           return `
-            <button type="button" ${lockedBack ? 'disabled' : ''} onclick="jumpToSlide(${sec.startSlideIdx})"
-              class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between transition ${isCurrent ? 'bg-emerald-700 text-white' : lockedBack ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white hover:bg-slate-200 text-slate-700 cursor-pointer'}">
-              <span class="truncate">${escapeHtml(sec.label)}</span>
-              <span class="text-[10px] opacity-80 ml-1 shrink-0">${sec.questionCount}</span>
-            </button>
+            <div class="px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 ${isCorr ? 'bg-emerald-100 border-emerald-400 text-emerald-950 font-bold' : 'bg-white border-slate-200 text-slate-700'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-sans font-extrabold shrink-0 ${isCorr ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}">${num}</span>
+                <span class="jp-font">${renderRubyForDisplay(opt)}</span>
+              </div>
+              ${isCorr ? '<span class="text-[10px] font-extrabold text-emerald-800 shrink-0">✓ Kunci</span>' : ''}
+            </div>
           `;
         }).join('');
-      }
-
-      const gridEl = document.getElementById('questionNumberGrid');
-      const progEl = document.getElementById('examSectionProgressText');
-      if (!gridEl) return;
-
-      const secSlides = activeExam.slides
-        .map((s, slideIdx) => ({ ...s, slideIdx }))
-        .filter(s => s.sectionId === activeSecId);
-
-      let answeredInSec = 0;
-      let totalInSec = 0;
-      const buttons = [];
-
-      secSlides.forEach(s => {
-        const isFlagged = Boolean(activeExam.flaggedSlides[s.slideIdx]);
-        const isActive = s.slideIdx === activeExam.currentSlideIdx;
-
-        s.questions.forEach(q => {
-          totalInSec += 1;
-          const answered = isQuestionAnswered(q);
-          if (answered) answeredInSec += 1;
-
-          let cls = 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
-          if (isFlagged) cls = 'bg-amber-400 text-slate-950 border-amber-500';
-          else if (answered) cls = 'bg-emerald-600 text-white border-emerald-700';
-
-          if (isActive) cls += ' ring-2 ring-indigo-600 ring-offset-1';
-
-          buttons.push(`
-            <button type="button" onclick="jumpToSlide(${s.slideIdx})"
-              class="h-8 rounded-lg border text-xs font-extrabold transition cursor-pointer ${cls}">
-              ${q._secNum}
-            </button>
-          `);
-        });
-      });
-
-      gridEl.innerHTML = buttons.join('');
-      if (progEl) progEl.textContent = `${answeredInSec}/${totalInSec} Terjawab`;
-    }
-
-    function jumpToSlide(targetIdx) {
-      if (!activeExam) return;
-      if (targetIdx < 0 || targetIdx >= activeExam.slides.length) return;
-      const curSlide = activeExam.slides[activeExam.currentSlideIdx];
-      const targetSlide = activeExam.slides[targetIdx];
-      if (activeExam.oneWay && targetIdx < activeExam.currentSlideIdx && curSlide && targetSlide && targetSlide.sectionId !== curSlide.sectionId) {
-        return showAppToast('Mode Satu Arah aktif: Sesi sebelumnya sudah dikunci dan tidak dapat dibuka kembali.', 'INFO');
-      }
-      activeExam.currentSlideIdx = targetIdx;
-      renderCurrentExamSlide();
-    }
-
-    function prevSlide() {
-      if (!activeExam) return;
-      jumpToSlide(activeExam.currentSlideIdx - 1);
-    }
-
-    function nextSlide() {
-      if (!activeExam) return;
-      if (activeExam.currentSlideIdx >= activeExam.slides.length - 1) {
-        confirmFinishExam();
-        return;
-      }
-      jumpToSlide(activeExam.currentSlideIdx + 1);
-    }
-
-    function toggleFlagCurrentSlide() {
-      if (!activeExam) return;
-      const idx = activeExam.currentSlideIdx;
-      activeExam.flaggedSlides[idx] = !activeExam.flaggedSlides[idx];
-      renderExamSidebarNavigation();
-      updateExamBottomButtons();
-    }
-
-    function updateExamBottomButtons() {
-      if (!activeExam) return;
-      const prevBtn = document.getElementById('prevQuestionBtn');
-      const nextBtn = document.getElementById('nextQuestionBtn');
-      const flagTxt = document.getElementById('flagBtnText');
-      const isFirst = activeExam.currentSlideIdx === 0;
-      const isLast = activeExam.currentSlideIdx >= activeExam.slides.length - 1;
-      const curSlide = activeExam.slides[activeExam.currentSlideIdx];
-      const prevSlideObj = !isFirst ? activeExam.slides[activeExam.currentSlideIdx - 1] : null;
-      const isPrevLockedBySection = Boolean(activeExam.oneWay && curSlide && prevSlideObj && prevSlideObj.sectionId !== curSlide.sectionId);
-
-      if (prevBtn) prevBtn.disabled = isFirst || isPrevLockedBySection;
-      if (nextBtn) nextBtn.textContent = isLast ? 'Selesai ✓' : 'Next >';
-      if (flagTxt) flagTxt.textContent = activeExam.flaggedSlides[activeExam.currentSlideIdx] ? 'Ditandai' : 'Ragu';
-    }
-
-    function getAudioKeyForCurrentSlide() {
-      if (!activeExam) return '';
-      const slide = activeExam.slides[activeExam.currentSlideIdx];
-      return slide.pairId || slide.questions[0].id;
-    }
-
-    function updateAudioButtonState() {
-      if (!activeExam) return;
-      const key = getAudioKeyForCurrentSlide();
-      const maxPlays = Math.max(1, Number(appRules.maxAudioPlays) || 2);
-      const used = activeExam.audioPlayCounts[key] || 0;
-      const rem = Math.max(0, maxPlays - used);
-      const badge = document.getElementById('audioPlayRemainingBadge');
-      const btn = document.getElementById('playAudioBtn');
-      if (badge) badge.textContent = `${rem}x`;
-      if (btn) btn.disabled = rem <= 0;
-    }
-
-    async function preloadAudioIntoCache(rawUrl) {
-      const trimmed = String(rawUrl || '').trim();
-      if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:') || preloadedAudioBlobMap.has(trimmed)) return;
-      await fetchAudioBlobFallback(trimmed);
-    }
-
-    // ==================== PENYELESAIAN UJIAN, PENILAIAN & SERTIFIKAT ====================
-    function confirmFinishExam() {
-      if (!activeExam || activeExam.status !== 'RUNNING') return;
-      let totalQ = 0;
-      let answeredQ = 0;
-      let flaggedCount = 0;
-
-      activeExam.slides.forEach((s, idx) => {
-        if (activeExam.flaggedSlides[idx]) flaggedCount += 1;
-        s.questions.forEach(q => {
-          totalQ += 1;
-          if (isQuestionAnswered(q)) answeredQ += 1;
-        });
-      });
-
-      document.getElementById('finishConfirmAnsweredText').textContent = `${answeredQ} / ${totalQ} Soal`;
-      document.getElementById('finishConfirmUnansweredText').textContent = `${Math.max(0, totalQ - answeredQ)} Soal`;
-      document.getElementById('finishConfirmFlaggedText').textContent = `${flaggedCount} Soal`;
-
-      const modal = document.getElementById('finishExamConfirmModal');
-      modal?.classList.remove('hidden');
-      modal?.classList.add('flex');
-    }
-
-    function closeFinishExamModal() {
-      const modal = document.getElementById('finishExamConfirmModal');
-      modal?.classList.add('hidden');
-      modal?.classList.remove('flex');
-    }
-
-    function proceedFinishExamNow() {
-      closeFinishExamModal();
-      if (!activeExam || activeExam.status !== 'RUNNING') return;
-      activeExam.status = 'FINISHED';
-      if (examTimerInterval) clearInterval(examTimerInterval);
-      stopCurrentAudioPlayback();
-
-      const elapsedSec = Math.max(1, Math.round((Date.now() - activeExam.startTimeMs) / 1000));
-      const mins = Math.floor(elapsedSec / 60);
-      const secs = elapsedSec % 60;
-      const durationStr = `${mins}m ${secs}s`;
-
-      const path = activeExam.path;
-      const secStatsMap = new Map();
-      const questionDetails = [];
-      let totalUnits = 0;
-      let correctUnits = 0;
-
-      activeExam.slides.forEach(slide => {
-        if (!secStatsMap.has(slide.sectionId)) {
-          secStatsMap.set(slide.sectionId, {
-            sectionId: slide.sectionId,
-            label: slide.sectionLabel,
-            correct: 0,
-            total: 0
-          });
-        }
-        const secEntry = secStatsMap.get(slide.sectionId);
-
-        if (path === 'KANJI') {
-          if (!secStatsMap.has('kanji_yomi')) {
-            secStatsMap.set('kanji_yomi', {
-              sectionId: 'kanji_yomi',
-              label: '1. 読み方 (Cara Baca Kanji)',
-              correct: 0,
-              total: 0
-            });
-          }
-          if (!secStatsMap.has('kanji_imi')) {
-            secStatsMap.set('kanji_imi', {
-              sectionId: 'kanji_imi',
-              label: '2. 意味 (Arti Kanji)',
-              correct: 0,
-              total: 0
-            });
-          }
-        }
-
-        slide.questions.forEach(q => {
-          const ans = activeExam.answers[getAnswerStorageKey(q)];
-          if (q.path === 'KANJI') {
-            const rOpts = q.readingOptions || q.options || [];
-            const mOpts = q.meaningOptions || [];
-            const rCorr = String(q.readingCorrect || q.correct || '1').trim();
-            const mCorr = String(q.meaningCorrect || '1').trim();
-            const userR = ans && ans.reading ? String(ans.reading).trim() : '';
-            const userM = ans && ans.meaning ? String(ans.meaning).trim() : '';
-            const rOk = userR === rCorr;
-            const mOk = userM === mCorr;
-
-            const origROpts = q._origReadingOptions || rOpts;
-            const origMOpts = q._origMeaningOptions || mOpts;
-            const origRCorr = q._origReadingCorrect || rCorr;
-            const origMCorr = q._origMeaningCorrect || mCorr;
-            const origUserR = userR && Array.isArray(q._readingOrigMap)
-              ? String(q._readingOrigMap[Number(userR) - 1] || userR)
-              : userR;
-            const origUserM = userM && Array.isArray(q._meaningOrigMap)
-              ? String(q._meaningOrigMap[Number(userM) - 1] || userM)
-              : userM;
-
-            totalUnits += 2;
-            const yomiEntry = secStatsMap.get('kanji_yomi');
-            const imiEntry = secStatsMap.get('kanji_imi');
-            yomiEntry.total += 1;
-            imiEntry.total += 1;
-            if (rOk) { correctUnits += 1; yomiEntry.correct += 1; }
-            if (mOk) { correctUnits += 1; imiEntry.correct += 1; }
-
-            questionDetails.push({
-              qId: q.id,
-              qNum: q._origSecNum || q._secNum,
-              displayedQNum: q._secNum,
-              section: slide.sectionId,
-              sectionLabel: slide.sectionLabel,
-              passage: q.passage || '',
-              audioTts: q.audioTts || '',
-              prompt: `${q.prompt} — (1) 読み方 & (2) 意味`,
-              path: 'KANJI',
-              readingOptions: origROpts,
-              meaningOptions: origMOpts,
-              readingCorrect: origRCorr,
-              meaningCorrect: origMCorr,
-              userReading: origUserR,
-              userMeaning: origUserM,
-              options: origROpts,
-              correct: origRCorr,
-              userAnswer: `${origUserR || '-'} / ${origUserM || '-'}`,
-              userAnswerText: `Baca: ${origUserR ? (origROpts[Number(origUserR) - 1] || origUserR) : '-'} | Arti: ${origUserM ? (origMOpts[Number(origUserM) - 1] || origUserM) : '-'}`,
-              correctAnswerText: `Baca: ${origROpts[Number(origRCorr) - 1] || origRCorr} | Arti: ${origMOpts[Number(origMCorr) - 1] || origMCorr}`,
-              isCorrect: rOk && mOk,
-              explanation: q.explanation || ''
-            });
-          } else if (isSusunKalimatQuestion(q)) {
-            const chosen = Array.isArray(ans) ? ans.map(String) : [];
-            const expected = String(q.correct || '1,2,3,4').split(',').map(s => s.trim());
-            const isOk = chosen.length === expected.length && expected.every((v, i) => chosen[i] === v);
-
-            totalUnits += 1;
-            secEntry.total += 1;
-            if (isOk) { correctUnits += 1; secEntry.correct += 1; }
-
-            const mapWords = (arr) => arr.map(n => q.options[Number(n) - 1] || n).join(' → ');
-            questionDetails.push({
-              qId: q.id,
-              qNum: q._origSecNum || q._secNum,
-              displayedQNum: q._secNum,
-              section: slide.sectionId,
-              sectionLabel: slide.sectionLabel,
-              passage: q.passage || '',
-              audioTts: q.audioTts || '',
-              prompt: q.prompt,
-              isOrder: true,
-              options: q.options || [],
-              correct: expected[2] || '3',
-              userAnswer: chosen.join(','),
-              userAnswerText: chosen.length ? mapWords(chosen) : 'Tidak dijawab',
-              correctAnswerText: mapWords(expected),
-              isCorrect: isOk,
-              explanation: q.explanation || ''
-            });
-          } else {
-            const userVal = ans ? String(ans).trim() : '';
-            const corrVal = String(q.correct || '1').trim();
-            const isOk = userVal === corrVal;
-
-            const origOpts = q._origOptions || q.options || [];
-            const origCorrVal = String(q._origCorrect || corrVal).trim();
-            const origUserVal = userVal && Array.isArray(q._optionOrigMap)
-              ? String(q._optionOrigMap[Number(userVal) - 1] || userVal).trim()
-              : userVal;
-
-            totalUnits += 1;
-            secEntry.total += 1;
-            if (isOk) { correctUnits += 1; secEntry.correct += 1; }
-
-            questionDetails.push({
-              qId: q.id,
-              qNum: q._origSecNum || q._secNum,
-              displayedQNum: q._secNum,
-              section: slide.sectionId,
-              sectionLabel: slide.sectionLabel,
-              passage: q.passage || '',
-              audioUrl: q.audioUrl || '',
-              audioTts: q.audioTts || '',
-              prompt: q.prompt,
-              imageUrl: q.imageUrl || '',
-              options: origOpts,
-              correct: origCorrVal,
-              userAnswer: origUserVal,
-              userAnswerText: origUserVal ? (origOpts[Number(origUserVal) - 1] || origUserVal) : 'Tidak dijawab',
-              correctAnswerText: origOpts[Number(origCorrVal) - 1] || origCorrVal,
-              isCorrect: isOk,
-              explanation: q.explanation || ''
-            });
-          }
-        });
-      });
-
-      const penalty = (activeExam.violations || 0) * (Number(appRules.cheatPenaltyPoints) || 0);
-      const totalPercent = totalUnits > 0 ? Math.round((correctUnits / totalUnits) * 100) : 0;
-      let totalScore = 0;
-      let passThreshold = 200;
-      let passed = false;
-      const sectionBreakdown = Array.from(secStatsMap.values())
-        .filter(s => !(path === 'KANJI' && s.sectionId === 'kanji_yomi_imi'))
-        .map(s => {
-          const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
-          const secScore = path === 'JLPT' ? Math.round((pct / 100) * 60) : Math.round(10 + (pct / 100) * 240);
-          return {
-            sectionId: s.sectionId,
-            label: s.label,
-            correct: s.correct,
-            total: s.total,
-            percent: pct,
-            score: secScore
-          };
-        });
-
-      if (path === 'JLPT') {
-        const rawJlpt = Math.round((totalPercent / 100) * 180);
-        totalScore = Math.max(0, rawJlpt - penalty);
-        const lvl = activeExam.level || 'N5';
-        const stuClsKey = normalizeClassName(activeStudent?.className || '');
-        const clsRule = (stuClsKey && appRules.classRulesByClass && appRules.classRulesByClass[stuClsKey]) ? appRules.classRulesByClass[stuClsKey] : null;
-        const effectiveJlptPass = clsRule?.jlptPassScores ? { ...appRules.jlptPassScores, ...clsRule.jlptPassScores } : appRules.jlptPassScores;
-        passThreshold = Number(effectiveJlptPass?.[lvl]) || 80;
-        const minSec = Number(clsRule?.jlptSectionMinScore ?? appRules.jlptSectionMinScore) || 19;
-        const allSecPass = sectionBreakdown.every(sb => sb.score >= minSec);
-        passed = totalScore >= passThreshold && allSecPass;
+        answersHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+              <div class="font-bold text-emerald-900">Pilihan Cara Baca (読み方):</div>
+              <div class="space-y-1">${renderKanjiOptList(rOpts, rCorrIdx)}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-200 space-y-1.5">
+              <div class="font-bold text-indigo-900">Pilihan Arti (意味):</div>
+              <div class="space-y-1">${renderKanjiOptList(mOpts, mCorrIdx)}</div>
+            </div>
+          </div>
+        `;
       } else {
-        const rawJft = Math.round(10 + (totalPercent / 100) * 240);
-        totalScore = Math.max(10, rawJft - penalty);
-        const stuClsKey = normalizeClassName(activeStudent?.className || '');
-        const clsRule = (stuClsKey && appRules.classRulesByClass && appRules.classRulesByClass[stuClsKey]) ? appRules.classRulesByClass[stuClsKey] : null;
-        const effRules = clsRule ? { ...appRules, ...clsRule } : appRules;
-        if (path === 'JFT') passThreshold = Number(effRules.jftPassScore) || 200;
-        else if (path === 'DAILY') passThreshold = Number(effRules.dailyPassScore) || 175;
-        else if (path === 'KOTOBA') passThreshold = Number(effRules.kotobaPassScore) || 180;
-        else if (path === 'KANJI') passThreshold = Number(effRules.kanjiPassScore) || 180;
-        passed = totalScore >= passThreshold;
+        const opts = Array.isArray(d.options) ? d.options : [];
+        const corrNum = !d.isOrder ? String(d.correct || '').trim() : '';
+        const userNum = !d.isOrder ? String(d.userAnswer || '').trim() : '';
+        const optionsListHtml = opts.length > 0 ? `
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Pilihan Jawaban:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${opts.map((opt, idx) => {
+                const num = String(idx + 1);
+                const isCorrOpt = !d.isOrder && num === corrNum;
+                const isUserOpt = !isClassView && !d.isOrder && num === userNum;
+                let optCls = 'bg-white border-slate-200 text-slate-700';
+                let badgeHtml = '';
+                if (isCorrOpt) {
+                  optCls = 'bg-emerald-100 border-emerald-400 text-emerald-950 font-bold';
+                  badgeHtml = '<span class="text-[10px] font-extrabold text-emerald-800 shrink-0">✓ Kunci</span>';
+                } else if (isUserOpt && !isCorrect) {
+                  optCls = 'bg-rose-100 border-rose-400 text-rose-950 font-bold';
+                  badgeHtml = '<span class="text-[10px] font-extrabold text-rose-700 shrink-0">✕ Jawaban Anda</span>';
+                }
+                return `
+                  <div class="px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-xs ${optCls}">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-sans font-extrabold shrink-0 ${isCorrOpt ? 'bg-emerald-700 text-white' : (isUserOpt && !isCorrect ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600')}">${num}</span>
+                      <span class="jp-font">${renderRubyForDisplay(opt)}</span>
+                    </div>
+                    ${badgeHtml}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : '';
+        const userAnsText = d.userAnswerText || (d.userAnswer ? (opts[Number(d.userAnswer) - 1] || d.userAnswer) : 'Tidak dijawab');
+        const corrAnsText = d.correctAnswerText || (d.correct ? (opts[Number(d.correct) - 1] || d.correct) : '-');
+        answersHtml = `
+          ${optionsListHtml}
+          <div class="flex flex-wrap gap-2 text-xs pt-1">
+            ${!isClassView ? `
+              <div class="px-2.5 py-1.5 rounded-lg border ${isCorrect ? 'bg-emerald-100 border-emerald-300 text-emerald-950' : 'bg-rose-100 border-rose-300 text-rose-950'}">
+                <span class="font-bold">Jawaban Anda:</span> <span class="jp-font font-extrabold">${renderRubyForDisplay(userAnsText)}</span>
+              </div>
+            ` : ''}
+            <div class="px-2.5 py-1.5 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950">
+              <span class="font-bold">Kunci Jawaban:</span> <span class="jp-font font-extrabold">${renderRubyForDisplay(corrAnsText)}</span>
+            </div>
+          </div>
+        `;
       }
 
-      const resultRecord = {
-        id: `res_${Date.now()}_${activeStudent.nis}`,
-        date: new Date().toISOString().slice(0, 10),
-        durationStr,
-        nis: activeStudent.nis,
-        studentName: activeStudent.name,
-        className: activeStudent.className,
-        dob: activeStudent.dob || '-',
-        absenNo: activeStudent.absenNo || 1,
-        path,
-        volume: activeExam.volume,
-        level: activeExam.level || '',
-        packetCode: activeExam.packetCode,
-        totalScore,
-        totalPercent,
-        passThreshold,
-        passed,
-        violations: activeExam.violations || 0,
-        penaltyPoints: penalty,
-        sectionBreakdown,
-        questionDetails,
-        syncedToServer: false
-      };
+      const expHtml = d.explanation && String(d.explanation).trim()
+        ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950"><strong>💡 Pembahasan:</strong> <span class="jp-font">${renderRubyForDisplay(d.explanation)}</span></div>`
+        : '';
 
-      // Isi otomatis catatan evaluasi Sensei saat siswa selesai ujian
-      resultRecord.senseiComment = buildAutoSenseiCommentText(resultRecord);
-
-      examResults.push(resultRecord);
-      clearActiveExamProgress();
-      saveAllToLocalStorage();
-      renderResultCertificateView(resultRecord);
-      // Render pembahasan langsung di bawah sertifikat (dengan filter Cepat)
-      filterImmediateResultReview('ALL');
-      switchMainView('viewResult');
-      if (canSyncToServer()) {
-        syncSingleResultToServer(resultRecord, true);
-      }
-    }
-
-    function filterImmediateResultReview(mode = 'ALL') {
-      const immediateWrap = document.getElementById('resultImmediateReviewList');
-      if (!immediateWrap || !currentDisplayedResultRecord) return;
-      const details = Array.isArray(currentDisplayedResultRecord.questionDetails) ? currentDisplayedResultRecord.questionDetails : [];
-      const correctCnt = details.filter(d => d.isCorrect).length;
-      const wrongCnt = details.length - correctCnt;
-
-      const btnAll = document.getElementById('immRevFilterAll');
-      const btnWrong = document.getElementById('immRevFilterWrong');
-      const btnCorrect = document.getElementById('immRevFilterCorrect');
-      if (btnAll) {
-        btnAll.textContent = `Semua (${details.length})`;
-        btnAll.className = mode === 'ALL' ? 'px-2.5 py-1 rounded-lg bg-indigo-700 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-200 font-bold cursor-pointer';
-      }
-      if (btnWrong) {
-        btnWrong.textContent = `Salah Saja (${wrongCnt})`;
-        btnWrong.className = mode === 'WRONG' ? 'px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg bg-white text-rose-700 border border-rose-200 font-bold cursor-pointer';
-      }
-      if (btnCorrect) {
-        btnCorrect.textContent = `Benar Saja (${correctCnt})`;
-        btnCorrect.className = mode === 'CORRECT' ? 'px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200 font-bold cursor-pointer';
-      }
-
-      const filtered = details.filter(d => {
-        if (mode === 'WRONG') return !d.isCorrect;
-        if (mode === 'CORRECT') return d.isCorrect;
-        return true;
-      });
-      if (filtered.length === 0) {
-        immediateWrap.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">Tidak ada butir soal pada kategori filter ini.</div>`;
-      } else {
-        immediateWrap.innerHTML = filtered.map(d => buildReviewQuestionCardHtml(d)).join('');
-      }
+      return `
+        <div class="p-3.5 rounded-xl border ${cardBorderCls} space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold">No. ${escapeHtml(d.qNum || d.displayedQNum || '-')}</span>
+              <span class="text-[11px] font-bold text-slate-600">${escapeHtml(d.sectionLabel || d.section || '')}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeCls}">${badgeText}</span>
+          </div>
+          ${passageHtml}
+          ${audioScriptHtml}
+          <div class="jp-font text-sm font-bold text-slate-900 leading-relaxed">${renderRubyForDisplay(d.prompt || '')}</div>
+          ${imgHtml}
+          ${answersHtml}
+          ${expHtml}
+        </div>
+      `;
     }
 
     function updateResultSyncStatusIndicator(rec) {
       const badge = document.getElementById('resultServerSyncBadge');
       const retryBtn = document.getElementById('resultManualSyncBtn');
-      if (!canSyncToServer() || (rec && rec.id === 'preview_cert')) {
-        badge?.classList.add('hidden');
-        retryBtn?.classList.add('hidden');
-        return;
+      const isSynced = Boolean(rec && rec.syncedToServer);
+      if (badge) {
+        if (isSynced) {
+          badge.textContent = '☁️ Tersimpan di Server';
+          badge.className = 'ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300';
+          badge.classList.remove('hidden');
+        } else if (canSyncToServer() && rec && rec.id !== 'preview_cert') {
+          badge.textContent = '⏳ Belum Tersinkron';
+          badge.className = 'ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300';
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
       }
-      if (rec && rec.syncedToServer) {
-        badge?.classList.remove('hidden');
-        retryBtn?.classList.remove('hidden');
-      } else {
-        badge?.classList.add('hidden');
-        retryBtn?.classList.remove('hidden');
+      if (retryBtn) {
+        retryBtn.classList.toggle('hidden', !canSyncToServer() || !rec || rec.id === 'preview_cert');
       }
     }
 
-    function retrySubmitDisplayedResultToServer() {
-      if (currentDisplayedResultRecord) {
-        syncSingleResultToServer(currentDisplayedResultRecord, true);
+    function filterImmediateResultReview(filterMode = 'ALL') {
+      const rec = currentDisplayedResultRecord;
+      const container = document.getElementById('resultImmediateReviewList');
+      if (!container) return;
+
+      ['ALL', 'WRONG', 'CORRECT'].forEach(m => {
+        const btn = document.getElementById(m === 'ALL' ? 'immRevFilterAll' : m === 'WRONG' ? 'immRevFilterWrong' : 'immRevFilterCorrect');
+        if (btn) {
+          btn.className = m === filterMode
+            ? 'px-2.5 py-1 rounded-lg bg-indigo-700 text-white font-bold cursor-pointer'
+            : 'px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-200 font-bold cursor-pointer';
+        }
+      });
+
+      const details = ((rec && rec.questionDetails) || []).filter(d => {
+        if (filterMode === 'WRONG') return !d.isCorrect;
+        if (filterMode === 'CORRECT') return d.isCorrect;
+        return true;
+      });
+
+      if (details.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">Tidak ada butir soal pada kategori filter ini.</div>`;
+        return;
       }
+
+      container.innerHTML = details.map(d => buildReviewQuestionCardHtml(d)).join('');
     }
 
     function renderResultCertificateView(rec) {
+      if (!rec) return;
       currentDisplayedResultRecord = rec;
-      updateResultSyncStatusIndicator(rec);
 
       const isJlpt = rec.path === 'JLPT';
-      document.getElementById('jftCertificateCard')?.classList.toggle('hidden', isJlpt);
-      document.getElementById('jlptResultCard')?.classList.toggle('hidden', !isJlpt);
+      const jftCard = document.getElementById('jftCertificateCard');
+      const jlptCard = document.getElementById('jlptResultCard');
+      if (jftCard) jftCard.classList.toggle('hidden', isJlpt);
+      if (jlptCard) jlptCard.classList.toggle('hidden', !isJlpt);
+
+      const backBtn = document.getElementById('resultBackActionBtn');
+      if (backBtn) {
+        backBtn.textContent = resultViewReturnTarget === 'SENSEI'
+          ? '← Kembali ke Dashboard Sensei'
+          : '← Kembali ke Dashboard Siswa';
+      }
+
+      updateResultSyncStatusIndicator(rec);
+
+      const cfg = getCertificateConfigForPath(rec.path || 'JFT');
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setText('certHeaderBrandText', cfg.leftTitle || 'JFT-Basic');
+      setText('certHeaderBrandSubText', cfg.leftSub || '国際交流基金 日本語基礎テスト');
+      setText('certInstitutionNameText', cfg.institutionName || 'RAKU TEST CBT');
+      setText('certInstitutionSubText', cfg.institutionSub || '国際交流基金・クラス評価システム');
+      if (cfg.mainJpTitle) setText('certMainJpTitle', cfg.mainJpTitle);
+      if (cfg.mainEnTitle) setText('certMainEnTitle', cfg.mainEnTitle);
+
+      const leftLogo = document.getElementById('certLeftLogoImg');
+      if (leftLogo) {
+        if (cfg.leftLogoUrl) {
+          leftLogo.dataset.fallbackStep = '0';
+          leftLogo.onerror = () => handleDriveImageError(leftLogo, cfg.leftLogoUrl);
+          leftLogo.src = normalizeMediaUrlForDisplay(cfg.leftLogoUrl, 'IMAGE');
+          leftLogo.classList.remove('hidden');
+        } else {
+          leftLogo.classList.add('hidden');
+        }
+      }
+      const rightLogo = document.getElementById('certRightLogoImg');
+      if (rightLogo) {
+        if (cfg.rightLogoUrl) {
+          rightLogo.dataset.fallbackStep = '0';
+          rightLogo.onerror = () => handleDriveImageError(rightLogo, cfg.rightLogoUrl);
+          rightLogo.src = normalizeMediaUrlForDisplay(cfg.rightLogoUrl, 'IMAGE');
+          rightLogo.classList.remove('hidden');
+        } else {
+          rightLogo.classList.add('hidden');
+        }
+      }
+
+      const photoCol = document.getElementById('certPhotoSectionCol');
+      if (photoCol) photoCol.classList.toggle('hidden', cfg.showPhoto === false);
+
+      const matchedStu = studentList.find(s => String(s.nis) === String(rec.nis));
+      const photoUrl = (matchedStu && matchedStu.photoUrl) ? normalizeMediaUrlForDisplay(matchedStu.photoUrl, 'IMAGE') : '';
+      const photoImg = document.getElementById('certCandidatePhotoImg');
+      const photoPh = document.getElementById('certCandidatePhotoPlaceholder');
+      if (photoImg && photoPh) {
+        if (photoUrl) {
+          photoImg.dataset.fallbackStep = '0';
+          photoImg.onerror = () => {
+            handleDriveImageError(photoImg, matchedStu.photoUrl);
+            if (photoImg.classList.contains('hidden')) {
+              photoPh.classList.remove('hidden');
+            }
+          };
+          photoImg.src = photoUrl;
+          photoImg.classList.remove('hidden');
+          photoPh.classList.add('hidden');
+        } else {
+          photoImg.classList.add('hidden');
+          photoPh.classList.remove('hidden');
+        }
+      }
+
+      const sigFooter = document.getElementById('certSignatureFooter');
+      if (sigFooter) {
+        sigFooter.classList.toggle('hidden', !cfg.showSignature);
+        setText('certLeftSignRole', cfg.leftSignRole || 'Penguji / Sensei');
+        setText('certLeftSignName', cfg.leftSignName || '-');
+        setText('certRightSignRole', cfg.rightSignRole || 'Kepala Lembaga');
+        setText('certRightSignName', cfg.rightSignName || '-');
+      }
+
+      const commentBox = document.getElementById('certSenseiCommentBox');
+      if (commentBox) {
+        if (rec.senseiComment && String(rec.senseiComment).trim()) {
+          commentBox.classList.remove('hidden');
+          setText('certSenseiCommentText', rec.senseiComment);
+        } else {
+          commentBox.classList.add('hidden');
+        }
+      }
 
       if (isJlpt) {
-        document.getElementById('jlptResultTitle').textContent = `Hasil Simulasi JLPT ${rec.level || 'N5'} (${rec.packetCode || rec.volume || '-'})`;
-        document.getElementById('jlptCandidateMeta').textContent = `${rec.studentName} • NIS: ${rec.nis} • ${rec.className} • Tanggal: ${rec.date} (${rec.durationStr})`;
-        document.getElementById('jlptTotalScoreText').textContent = `${rec.totalScore} / 180`;
-        const statusEl = document.getElementById('jlptPassStatusBadge');
-        if (statusEl) {
-          statusEl.textContent = rec.passed
-            ? `🎉 LULUS (合格) — Melampaui batas kelulusan ${rec.passThreshold}/180`
-            : `❌ BELUM LULUS (不合格) — Batas kelulusan ${rec.passThreshold}/180`;
-          statusEl.className = `p-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-center ${rec.passed ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-rose-100 text-rose-900 border border-rose-300'}`;
+        setText('jlptResultTitle', `Hasil Simulasi JLPT ${rec.level || 'N5'}`);
+        setText('jlptCandidateMeta', `${rec.studentName || '-'} (NIS: ${rec.nis || '-'}) • ${rec.className || '-'} • ${rec.date || '-'}`);
+        setText('jlptTotalScoreText', `${rec.totalScore || 0} / 180`);
+        const passBadge = document.getElementById('jlptPassStatusBadge');
+        if (passBadge) {
+          passBadge.textContent = rec.passed ? '🎉 LULUS (合格)' : 'BELUM LULUS (不合格)';
+          passBadge.className = rec.passed
+            ? 'p-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-center bg-emerald-100 text-emerald-900 border border-emerald-300'
+            : 'p-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-center bg-rose-100 text-rose-900 border border-rose-300';
         }
         const secWrap = document.getElementById('jlptSectionBreakdownList');
         if (secWrap) {
           secWrap.innerHTML = (rec.sectionBreakdown || []).map(sb => `
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-              <span class="font-bold text-slate-800">${escapeHtml(sb.label)}</span>
-              <span class="font-mono font-extrabold text-indigo-900">Skor: ${sb.score}/60 (${sb.correct}/${sb.total} • ${sb.percent}%)</span>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">${escapeHtml(sb.label || sb.sectionId)}</span>
+              <span class="font-mono font-extrabold text-indigo-800">${sb.score != null ? `${sb.score} / 60` : `${sb.percent}%`} (${sb.percent}%)</span>
             </div>
           `).join('');
         }
       } else {
-        const certCfg = getCertificateConfigForPath(rec.path);
-        const leftTitleEl = document.getElementById('certHeaderBrandText');
-        const leftSubEl = document.getElementById('certHeaderBrandSubText');
-        const leftLogoEl = document.getElementById('certLeftLogoImg');
-        const rightLogoEl = document.getElementById('certRightLogoImg');
-        const instNameEl = document.getElementById('certInstitutionNameText');
-        const instSubEl = document.getElementById('certInstitutionSubText');
-        if (leftTitleEl) leftTitleEl.textContent = certCfg.leftTitle || 'JFT-Basic';
-        if (leftSubEl) leftSubEl.textContent = certCfg.leftSub || '国際交流基金 日本語基礎テスト';
-        if (instNameEl) instNameEl.textContent = certCfg.institutionName || 'RAKU TEST CBT';
-        if (instSubEl) instSubEl.textContent = certCfg.institutionSub || '国際交流基金・クラス評価システム';
-        if (leftLogoEl) {
-          const lUrl = (certCfg.leftLogoUrl || '').trim();
-          if (lUrl) {
-            leftLogoEl.src = normalizeMediaUrlForDisplay(lUrl, 'IMAGE');
-            leftLogoEl.classList.remove('hidden');
-          } else {
-            leftLogoEl.src = '';
-            leftLogoEl.classList.add('hidden');
-          }
-        }
-        if (rightLogoEl) {
-          const rUrl = (certCfg.rightLogoUrl || '').trim();
-          if (rUrl) {
-            rightLogoEl.src = normalizeMediaUrlForDisplay(rUrl, 'IMAGE');
-            rightLogoEl.classList.remove('hidden');
-          } else {
-            rightLogoEl.src = '';
-            rightLogoEl.classList.add('hidden');
-          }
-        }
-
-        // Isi Judul Utama Sertifikat (jika dikustomisasi oleh Sensei)
-        const mainJpEl = document.getElementById('certMainJpTitle');
-        const mainEnEl = document.getElementById('certMainEnTitle');
-        if (mainJpEl && certCfg.mainJpTitle) mainJpEl.textContent = certCfg.mainJpTitle;
-        if (mainEnEl && certCfg.mainEnTitle) mainEnEl.textContent = certCfg.mainEnTitle;
-
-        // Tampilkan / Sembunyikan Kolom Foto Peserta
-        const photoCol = document.getElementById('certPhotoSectionCol');
-        if (photoCol) photoCol.classList.toggle('hidden', certCfg.showPhoto === false);
-
-        // Muat otomatis foto siswa dari data siswa (studentList) jika tersedia
-        const matchedStudent = studentList.find(s => String(s.nis) === String(rec.nis));
-        const studentPhotoRaw = (matchedStudent && matchedStudent.photoUrl) ? String(matchedStudent.photoUrl).trim() : (rec.photoUrl ? String(rec.photoUrl).trim() : '');
-        const certPhotoImg = document.getElementById('certCandidatePhotoImg');
-        const certPhotoPh = document.getElementById('certCandidatePhotoPlaceholder');
-        if (certPhotoImg && certPhotoPh) {
-          if (studentPhotoRaw) {
-            certPhotoImg.dataset.fallbackStep = '0';
-            certPhotoImg.onerror = () => handleDriveImageError(certPhotoImg, studentPhotoRaw);
-            certPhotoImg.src = normalizeMediaUrlForDisplay(studentPhotoRaw, 'IMAGE');
-            certPhotoImg.classList.remove('hidden');
-            certPhotoPh.classList.add('hidden');
-          } else {
-            certPhotoImg.src = '';
-            certPhotoImg.classList.add('hidden');
-            certPhotoPh.classList.remove('hidden');
-          }
-        }
-
-        // Isi Identitas Peserta (NIS, Nama, Kelas tanpa No. Absen, Tgl Lahir, Tanggal & Durasi Ujian)
-        const setText = (id, val) => {
-          const el = document.getElementById(id);
-          if (el) el.textContent = val || '-';
-        };
-        setText('certRegNumber', rec.nis);
-        setText('certCandidateName', rec.studentName);
-        setText('certCandidateClass', rec.className);
+        setText('certRegNumber', rec.nis || '-');
+        setText('certCandidateName', rec.studentName || '-');
+        setText('certCandidateClass', rec.className || '-');
         setText('certCandidateDob', rec.dob || '-');
         setText('certTestDate', rec.date || '-');
         setText('certTestDuration', rec.durationStr || '-');
 
-        // Isi Skor Akhir, Persentase, dan Level Hasil
-        const scoreVal = Number(rec.totalScore) || 0;
-        const pctVal = Number(rec.totalPercent) || 0;
-        setText('certTotalScoreVal', String(scoreVal));
-        setText('certTotalPercentBadge', `(${pctVal}%)`);
-        setText('certPassThresholdLabel', String(rec.passThreshold || 200));
+        const score = Number(rec.totalScore) || 0;
+        const threshold = Number(rec.passThreshold) || 200;
+        setText('certTotalScoreVal', score);
+        setText('certTotalPercentBadge', `(${rec.totalPercent != null ? rec.totalPercent : Math.round((score / 250) * 100)}%)`);
+        setText('certPassThresholdLabel', threshold);
 
+        const levelRes = score >= threshold ? 'A2.2(A2)' : score >= 175 ? 'A2.1' : score >= 145 ? 'A1' : 'Di Bawah A1';
         const levelEl = document.getElementById('certLevelResultVal');
         if (levelEl) {
-          let levelLabel = 'Below A1';
-          if (scoreVal >= (Number(rec.passThreshold) || 200)) levelLabel = 'A2.2 (A2) / LULUS';
-          else if (scoreVal >= 175) levelLabel = 'A2.1';
-          else if (scoreVal >= 145) levelLabel = 'A1';
-          levelEl.textContent = levelLabel;
-          levelEl.className = `text-base sm:text-lg font-black ${rec.passed ? 'text-emerald-700' : 'text-rose-700'}`;
+          levelEl.textContent = rec.passed ? `${levelRes} — LULUS` : `${levelRes} — BELUM LULUS`;
+          levelEl.className = rec.passed
+            ? 'text-base sm:text-lg font-black text-emerald-700'
+            : 'text-base sm:text-lg font-black text-rose-700';
         }
+
+        const marker = document.getElementById('certScoreMarker');
+        const markerTxt = document.getElementById('certScoreMarkerText');
+        const pctPos = Math.max(0, Math.min(100, ((score - 10) / 240) * 100));
+        if (marker) marker.style.left = `${pctPos}%`;
+        if (markerTxt) markerTxt.textContent = score;
 
         const penaltyEl = document.getElementById('certPenaltyNote');
         if (penaltyEl) {
           if (Number(rec.penaltyPoints) > 0) {
-            penaltyEl.textContent = `Penalti pelanggaran tab: -${rec.penaltyPoints} poin (${rec.violations || 0}x)`;
+            penaltyEl.textContent = `Potongan pelanggaran: -${rec.penaltyPoints} poin (${rec.violations || 0}x)`;
             penaltyEl.classList.remove('hidden');
           } else {
             penaltyEl.classList.add('hidden');
           }
         }
 
-        // Posisi penanda skor pada grafik skala 10-250
-        const markerPct = Math.max(0, Math.min(100, ((scoreVal - 10) / 240) * 100));
-        const markerEl = document.getElementById('certScoreMarker');
-        const markerTextEl = document.getElementById('certScoreMarkerText');
-        if (markerEl) markerEl.style.left = `${markerPct}%`;
-        if (markerTextEl) markerTextEl.textContent = String(scoreVal);
-
-        // Rincian skor per sesi
         const barsWrap = document.getElementById('certSectionBarsContainer');
         if (barsWrap) {
-          barsWrap.innerHTML = (rec.sectionBreakdown || []).map(sb => `
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-bold text-slate-800">
-                <span class="leading-snug">${escapeHtml(sb.label || sb.sectionId)}</span>
-                <span class="font-mono shrink-0">${sb.correct}/${sb.total} (${sb.percent}%)</span>
-              </div>
-              <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden">
-                <div style="width:${Math.max(0, Math.min(100, Number(sb.percent) || 0))}%" class="h-full rounded-full bg-emerald-600"></div>
-              </div>
-            </div>
-          `).join('');
-        }
-
-        // Footer tanda tangan
-        const sigFooter = document.getElementById('certSignatureFooter');
-        if (sigFooter) {
-          sigFooter.classList.toggle('hidden', !certCfg.showSignature);
-          setText('certLeftSignRole', certCfg.leftSignRole || 'Penguji / Sensei');
-          setText('certLeftSignName', certCfg.leftSignName || '-');
-          setText('certRightSignRole', certCfg.rightSignRole || 'Kepala Lembaga');
-          setText('certRightSignName', certCfg.rightSignName || '-');
-        }
-
-        // Catatan Evaluasi Sensei tidak ditampilkan pada sertifikat
-        const commentBox = document.getElementById('certSenseiCommentBox');
-        if (commentBox) {
-          commentBox.classList.add('hidden');
-        }
-      }
-
-      // Render pembahasan langsung di bawah sertifikat
-      const immediateWrap = document.getElementById('resultImmediateReviewList');
-      if (immediateWrap) {
-        const details = Array.isArray(rec.questionDetails) ? rec.questionDetails : [];
-        if (details.length === 0) {
-          immediateWrap.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">Belum ada detail pembahasan soal untuk hasil ujian ini.</div>`;
-        } else {
-          immediateWrap.innerHTML = details.map(d => buildReviewQuestionCardHtml(d)).join('');
-        }
-      }
-    }
-
-    function playReviewAudio(rawUrl, btnEl) {
-      const url = String(rawUrl || '').trim();
-      if (!url) return showAppToast('File audio tidak tersedia untuk soal ini.', 'INFO');
-
-      const audioEl = document.getElementById('hiddenHtmlAudioPlayer');
-      if (!audioEl) return;
-
-      // Toggle berhenti jika tombol yang sama sedang memutar
-      if (btnEl && btnEl.dataset.playing === 'true') {
-        stopCurrentAudioPlayback();
-        btnEl.dataset.playing = 'false';
-        btnEl.innerHTML = '<span>🔊</span><span>Putar Audio</span>';
-        return;
-      }
-
-      stopCurrentAudioPlayback();
-      document.querySelectorAll('.review-audio-play-btn').forEach(b => {
-        b.dataset.playing = 'false';
-        b.innerHTML = '<span>🔊</span><span>Putar Audio</span>';
-      });
-
-      const candidates = buildAudioCandidateUrls(url);
-      let idx = 0;
-      let triedBlob = false;
-
-      if (btnEl) {
-        btnEl.dataset.playing = 'true';
-        btnEl.innerHTML = '<span>⏳</span><span>Memuat...</span>';
-      }
-
-      const tryPlay = async () => {
-        if (idx >= candidates.length) {
-          if (!triedBlob) {
-            triedBlob = true;
-            const blobUrl = await fetchAudioBlobFallback(url);
-            if (blobUrl) {
-              audioEl.src = blobUrl;
-              audioEl.currentTime = 0;
-              audioEl.play().then(() => {
-                if (btnEl) btnEl.innerHTML = '<span>⏹️</span><span>Berhenti</span>';
-              }).catch(() => {
-                if (btnEl) {
-                  btnEl.dataset.playing = 'false';
-                  btnEl.innerHTML = '<span>🔊</span><span>Putar Audio</span>';
-                }
-                showAppToast('Audio gagal diputar langsung.', 'ERROR');
-              });
-              return;
-            }
-          }
-          if (btnEl) {
-            btnEl.dataset.playing = 'false';
-            btnEl.innerHTML = '<span>🔊</span><span>Putar Audio</span>';
-          }
-          showAppToast('File audio tidak dapat diputar. Pastikan izin link Google Drive publik.', 'ERROR');
-          return;
-        }
-        audioEl.src = candidates[idx++];
-        audioEl.currentTime = 0;
-        audioEl.play().then(() => {
-          if (btnEl) btnEl.innerHTML = '<span>⏹️</span><span>Berhenti</span>';
-        }).catch(() => tryPlay());
-      };
-
-      audioEl.onended = () => {
-        if (btnEl) {
-          btnEl.dataset.playing = 'false';
-          btnEl.innerHTML = '<span>🔊</span><span>Putar Audio</span>';
-        }
-      };
-      audioEl.onerror = () => tryPlay();
-      tryPlay();
-    }
-
-    function buildReviewQuestionCardHtml(d, onlyCorrectOption = false) {
-      if (!d) return '';
-      const isOk = Boolean(d.isCorrect);
-      const badgeClass = isOk
-        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-        : 'bg-rose-100 text-rose-900 border-rose-300';
-      const cardBorder = isOk ? 'border-emerald-200 bg-emerald-50/30' : 'border-rose-200 bg-rose-50/30';
-
-      const passageHtml = d.passage && String(d.passage).trim()
-        ? `<div class="p-2.5 rounded-lg bg-white border border-slate-200 jp-font text-xs text-slate-700 whitespace-pre-line">${renderRubyForDisplay(d.passage)}</div>`
-        : '';
-
-      // Ambil audioUrl dari detail soal atau fallback dari questionBank (untuk riwayat ujian lama)
-      let resolvedAudioUrl = d.audioUrl && String(d.audioUrl).trim() ? String(d.audioUrl).trim() : '';
-      if (!resolvedAudioUrl && d.qId && Array.isArray(questionBank)) {
-        const bankMatch = questionBank.find(q => String(q.id) === String(d.qId));
-        if (bankMatch && bankMatch.audioUrl) resolvedAudioUrl = String(bankMatch.audioUrl).trim();
-      }
-
-      const audioPlayerHtml = resolvedAudioUrl
-        ? `<div class="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-sky-50 border border-sky-200">
-            <button type="button" onclick="playReviewAudio('${escapeHtml(resolvedAudioUrl)}', this)" class="review-audio-play-btn px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs">
-              <span>🔊</span><span>Putar Audio</span>
-            </button>
-            <span class="text-[11px] font-semibold text-sky-900">Putar ulang rekaman audio soal Choukai</span>
-          </div>`
-        : '';
-
-      const audioScriptHtml = d.audioTts && String(d.audioTts).trim()
-        ? `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 jp-font text-xs text-sky-950"><span class="font-sans font-extrabold text-[10px] uppercase text-sky-800 block mb-0.5">🎧 Naskah Audio:</span>${renderRubyForDisplay(d.audioTts)}</div>`
-        : '';
-
-      const imgHtml = d.imageUrl && String(d.imageUrl).trim()
-        ? `<div class="my-1"><img src="${escapeHtml(normalizeMediaUrlForDisplay(d.imageUrl, 'IMAGE'))}" referrerpolicy="no-referrer" alt="Gambar Soal" class="max-h-44 rounded-lg border border-slate-200 object-contain bg-white" /></div>`
-        : '';
-
-      // Susun daftar seluruh pilihan jawaban (1-4)
-      let allOptionsHtml = '';
-      if (d.path === 'KANJI' && Array.isArray(d.readingOptions) && Array.isArray(d.meaningOptions)) {
-        const renderKanjiSubOptions = (opts, corrNum, userNum, titleLabel) => `
-          <div class="space-y-1">
-            <div class="text-[10px] font-extrabold text-slate-600 uppercase">${titleLabel}:</div>
-            ${opts.map((opt, idx) => {
-              const num = String(idx + 1);
-              const isCorrOpt = num === String(corrNum);
-              const isUserOpt = num === String(userNum);
-              let rowCls = 'bg-white border-slate-200 text-slate-700';
-              let tagHtml = '';
-              if (isCorrOpt && isUserOpt && !onlyCorrectOption) {
-                rowCls = 'bg-emerald-100/90 border-emerald-500 text-emerald-950 font-bold';
-                tagHtml = `<span class="ml-auto px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[9px] font-sans font-extrabold shrink-0">✓ Kunci & Pilihanmu</span>`;
-              } else if (isCorrOpt) {
-                rowCls = 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold';
-                tagHtml = `<span class="ml-auto px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[9px] font-sans font-extrabold shrink-0">✓ Kunci Benar</span>`;
-              } else if (isUserOpt && !onlyCorrectOption) {
-                rowCls = 'bg-rose-50 border-rose-400 text-rose-950 font-bold';
-                tagHtml = `<span class="ml-auto px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-sans font-extrabold shrink-0">✕ Pilihanmu</span>`;
-              }
-              return `
-                <div class="px-2.5 py-1.5 rounded-lg border ${rowCls} flex items-center gap-2 text-xs jp-font">
-                  <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-700 font-sans font-extrabold text-[10px] flex items-center justify-center shrink-0">${num}</span>
-                  <span>${renderRubyForDisplay(opt)}</span>
-                  ${tagHtml}
+          barsWrap.innerHTML = (rec.sectionBreakdown || []).map(sb => {
+            const p = Math.max(0, Math.min(100, Number(sb.percent) || 0));
+            return `
+              <div class="space-y-1 text-[10px]">
+                <div class="flex items-center justify-between gap-2 font-bold text-slate-800">
+                  <span class="truncate">${escapeHtml(sb.label || sb.sectionId)}</span>
+                  <span class="font-mono shrink-0">${p}%</span>
                 </div>
-              `;
-            }).join('')}
-          </div>
-        `;
-        allOptionsHtml = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            ${renderKanjiSubOptions(d.readingOptions, d.readingCorrect, d.userReading, '1. Pilihan Cara Baca (読み方)')}
-            ${renderKanjiSubOptions(d.meaningOptions, d.meaningCorrect, d.userMeaning, '2. Pilihan Arti (意味)')}
-          </div>
-        `;
-      } else if (Array.isArray(d.options) && d.options.length > 0) {
-        const isOrderType = Boolean(d.isOrder || normalizeSectionId(d.section) === 'daily_susun_kalimat');
-        const corrStr = String(d.correct || '').trim();
-        const userStr = String(d.userAnswer || '').trim();
-        allOptionsHtml = `
-          <div class="space-y-1.5 pt-1">
-            <div class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Daftar Pilihan Jawaban:</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              ${d.options.map((opt, idx) => {
-                const num = String(idx + 1);
-                const isCorrOpt = !isOrderType && num === corrStr;
-                const isUserOpt = !isOrderType && num === userStr;
-                let rowCls = 'bg-white border-slate-200 text-slate-800';
-                let tagHtml = '';
-                if (isCorrOpt && isUserOpt && !onlyCorrectOption) {
-                  rowCls = 'bg-emerald-100/90 border-emerald-500 text-emerald-950 font-bold';
-                  tagHtml = `<span class="ml-auto px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[9px] font-sans font-extrabold shrink-0">✓ Kunci & Dipilih</span>`;
-                } else if (isCorrOpt) {
-                  rowCls = 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold';
-                  tagHtml = `<span class="ml-auto px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[9px] font-sans font-extrabold shrink-0">✓ Kunci Benar</span>`;
-                } else if (isUserOpt && !onlyCorrectOption) {
-                  rowCls = 'bg-rose-50 border-rose-400 text-rose-950 font-bold';
-                  tagHtml = `<span class="ml-auto px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-sans font-extrabold shrink-0">✕ Dipilih</span>`;
-                }
-                return `
-                  <div class="px-3 py-2 rounded-lg border ${rowCls} flex items-center gap-2 text-xs jp-font">
-                    <span class="w-5 h-5 rounded-full ${isCorrOpt ? 'bg-emerald-700 text-white' : (isUserOpt && !onlyCorrectOption) ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-700'} font-sans font-extrabold text-[10px] flex items-center justify-center shrink-0">${num}</span>
-                    <span class="leading-snug">${renderRubyForDisplay(opt)}</span>
-                    ${tagHtml}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
+                <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div style="width:${p}%" class="h-full rounded-full ${p >= 80 ? 'bg-emerald-600' : p >= 60 ? 'bg-amber-500' : 'bg-rose-500'}"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
       }
 
-      const explanationHtml = d.explanation && String(d.explanation).trim()
-        ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950"><strong>💡 Pembahasan:</strong> <span class="jp-font">${renderRubyForDisplay(d.explanation)}</span></div>`
-        : '';
-
-      const answerSummaryHtml = onlyCorrectOption
-        ? `
-          <div class="p-2 rounded-lg bg-white border border-emerald-300">
-            <span class="text-[10px] font-bold text-slate-500 block">Kunci Jawaban Benar:</span>
-            <span class="jp-font font-extrabold text-emerald-800">${renderRubyForDisplay(d.correctAnswerText || d.correct || '-')}</span>
-          </div>
-        `
-        : `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            <div class="p-2 rounded-lg bg-white border ${isOk ? 'border-emerald-300' : 'border-rose-300'}">
-              <span class="text-[10px] font-bold text-slate-500 block">Jawaban Peserta:</span>
-              <span class="jp-font font-extrabold ${isOk ? 'text-emerald-800' : 'text-rose-700'}">${renderRubyForDisplay(d.userAnswerText || d.userAnswer || 'Tidak dijawab')}</span>
-            </div>
-            <div class="p-2 rounded-lg bg-white border border-emerald-300">
-              <span class="text-[10px] font-bold text-slate-500 block">Kunci Jawaban Benar:</span>
-              <span class="jp-font font-extrabold text-emerald-800">${renderRubyForDisplay(d.correctAnswerText || d.correct || '-')}</span>
-            </div>
-          </div>
-        `;
-
-      return `
-        <div class="p-3.5 rounded-xl border ${cardBorder} space-y-2.5 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <span class="px-2 py-0.5 rounded bg-slate-800 text-white font-extrabold">No. ${escapeHtml(d.qNum || '-')}</span>
-              <span class="text-[11px] font-bold text-slate-600">${escapeHtml(d.sectionLabel || d.section || '')}</span>
-            </div>
-            <span class="px-2 py-0.5 rounded border text-[10px] font-extrabold ${badgeClass}">
-              ${isOk ? '✓ BENAR' : '✕ SALAH'}
-            </span>
-          </div>
-          ${passageHtml}
-          ${audioPlayerHtml}
-          ${audioScriptHtml}
-          <div class="jp-font text-sm font-bold text-slate-900 leading-relaxed">${renderRubyForDisplay(d.prompt || '')}</div>
-          ${imgHtml}
-          ${allOptionsHtml}
-          ${answerSummaryHtml}
-          ${explanationHtml}
-        </div>
-      `;
+      filterImmediateResultReview('ALL');
     }
 
     function returnFromResultView() {
@@ -6752,7 +6782,7 @@
       renderManagedClassesBadges();
       cancelEditStudentBySensei();
       renderSenseiStudentsTable();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['students', 'classes']);
       showAppToast('Data siswa berhasil disimpan!', 'SUCCESS');
     }
 
@@ -6788,7 +6818,7 @@
       st.status = String(st.status || 'AKTIF').toUpperCase() === 'NONAKTIF' ? 'AKTIF' : 'NONAKTIF';
       saveAllToLocalStorage();
       renderSenseiStudentsTable();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['students']);
     }
 
     function deleteStudentBySensei(nis) {
@@ -6798,7 +6828,7 @@
       saveAllToLocalStorage();
       renderManagedClassesBadges();
       renderSenseiStudentsTable();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['students']);
       showAppToast('Akun siswa berhasil dihapus.', 'INFO');
     }
 
@@ -6854,6 +6884,7 @@
     }
 
     function renderSenseiRecapAndCharts() {
+      if (!isTab4RecapVisible) return;
       const dateFrom = document.getElementById('recapFilterDateFrom')?.value || '';
       const dateTo = document.getElementById('recapFilterDateTo')?.value || '';
       const selectedClass = document.getElementById('recapFilterClass')?.value || 'ALL';
@@ -7190,6 +7221,16 @@
       tbody.innerHTML = rowsHtml.join('');
     }
     // ==================== DASHBOARD SENSEI & SINKRONISASI SERVER ====================
+    const senseiTabDirty = { 1: true, 2: true, 3: true, 4: true };
+    let senseiTabRenderTimer = null;
+
+    function markAllSenseiTabsDirty() {
+      senseiTabDirty[1] = true;
+      senseiTabDirty[2] = true;
+      senseiTabDirty[3] = true;
+      senseiTabDirty[4] = true;
+    }
+
     function enterSenseiDashboard() {
       switchMainView('viewSensei');
       switchSenseiTab(1);
@@ -7197,7 +7238,9 @@
 
     function exitSenseiDashboard() {
       switchMainView('viewLobby');
-      if (activeStudent) renderStudentLobbyDashboard();
+      if (activeStudent) {
+        setTimeout(() => renderStudentLobbyDashboard(), 40);
+      }
     }
 
     function switchSenseiTab(tabNum) {
@@ -7213,34 +7256,85 @@
         }
       });
 
-      if (tabNum === 1) {
-        renderPathVolumesList();
-        syncPacketCodeFormDropdowns();
-        renderPacketCodesList();
-        syncCsvTargetVolumeOptions();
-        handleFormPathChange();
+      // Jika tab sudah pernah dirender dan belum ada perubahan data, tidak perlu render ulang (0 ms)
+      if (!senseiTabDirty[tabNum]) return;
+
+      if (senseiTabRenderTimer) clearTimeout(senseiTabRenderTimer);
+      senseiTabRenderTimer = setTimeout(() => {
+        if (tabNum === 1) {
+          renderPathVolumesList();
+          syncPacketCodeFormDropdowns();
+          renderPacketCodesList();
+          syncCsvTargetVolumeOptions();
+          handleFormPathChange();
+          updateBankListVisibilityUi();
+          if (isBankQuestionListVisible) onFilterBankPathChange();
+        } else if (tabNum === 2) {
+          loadRulesToSenseiForm();
+        } else if (tabNum === 3) {
+          syncAllClassDropdowns();
+          renderManagedClassesBadges();
+          renderSenseiStudentsTable();
+        } else if (tabNum === 4) {
+          const urlInp = document.getElementById('serverUrlInput');
+          if (urlInp) urlInp.value = serverUrl || '';
+          syncAllClassDropdowns();
+          updateTab4VisibilityUi();
+          if (isTab4RecapVisible) populateRecapFilterOptions();
+        }
+        senseiTabDirty[tabNum] = false;
+      }, 40);
+    }
+
+    function updateBankListVisibilityUi() {
+      const listEl = document.getElementById('senseiQuestionListContainer');
+      const phEl = document.getElementById('senseiQuestionListPlaceholder');
+      const btn = document.getElementById('toggleBankListBtn');
+      if (listEl) listEl.classList.toggle('hidden', !isBankQuestionListVisible);
+      if (phEl) phEl.classList.toggle('hidden', isBankQuestionListVisible);
+      if (btn) {
+        btn.textContent = isBankQuestionListVisible ? '🙈 Sembunyikan Soal' : '👁️ Tampilkan Soal';
+        btn.className = isBankQuestionListVisible
+          ? 'px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer';
+      }
+    }
+
+    function toggleBankQuestionListVisibility() {
+      isBankQuestionListVisible = !isBankQuestionListVisible;
+      updateBankListVisibilityUi();
+      if (isBankQuestionListVisible) {
         onFilterBankPathChange();
-      } else if (tabNum === 2) {
-        loadRulesToSenseiForm();
-      } else if (tabNum === 3) {
-        syncAllClassDropdowns();
-        renderManagedClassesBadges();
-        renderSenseiStudentsTable();
-      } else if (tabNum === 4) {
-        const urlInp = document.getElementById('serverUrlInput');
-        if (urlInp) urlInp.value = serverUrl || '';
+      }
+    }
+
+    function updateTab4VisibilityUi() {
+      const contentEl = document.getElementById('senseiTab4HeavyContent');
+      const phEl = document.getElementById('senseiTab4LazyPlaceholder');
+      const btn = document.getElementById('toggleTab4ContentBtn');
+      if (contentEl) contentEl.classList.toggle('hidden', !isTab4RecapVisible);
+      if (phEl) phEl.classList.toggle('hidden', isTab4RecapVisible);
+      if (btn) {
+        btn.textContent = isTab4RecapVisible ? '🙈 Sembunyikan Grafik & Rekap' : '👁️ Tampilkan Grafik & Rekap';
+        btn.className = isTab4RecapVisible
+          ? 'px-3.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer';
+      }
+    }
+
+    function toggleTab4RecapVisibility() {
+      isTab4RecapVisible = !isTab4RecapVisible;
+      updateTab4VisibilityUi();
+      if (isTab4RecapVisible) {
         populateRecapFilterOptions();
-        renderSenseiRecapAndCharts();
       }
     }
 
     function getVolumesForPath(path) {
-      const set = new Set(customVolumesByPath[path] || ['Vol. 1']);
-      questionBank.filter(q => q.path === path).forEach(q => {
-        if (q.volume) set.add(String(q.volume));
-      });
-      examPacketCodes.filter(p => p.path === path).forEach(p => {
-        if (p.volume) set.add(String(p.volume));
+      const p = path || 'JFT';
+      const set = new Set(Array.isArray(customVolumesByPath[p]) ? customVolumesByPath[p] : ['Vol. 1']);
+      questionBank.forEach(q => {
+        if (q.path === p && q.volume) set.add(String(q.volume));
       });
       if (set.size === 0) set.add('Vol. 1');
       return Array.from(set);
@@ -7249,21 +7343,26 @@
     function renderPathVolumesList() {
       const path = document.getElementById('newVolumePathSelect')?.value || 'JFT';
       const vols = getVolumesForPath(path);
-      const quickSel = document.getElementById('deleteVolumeQuickSelect');
-      if (quickSel) {
-        quickSel.innerHTML = vols.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-      }
+
       const badgeList = document.getElementById('pathVolumesBadgeList');
       if (badgeList) {
         badgeList.innerHTML = vols.map(v => {
-          const cnt = questionBank.filter(q => q.path === path && String(q.volume || 'Vol. 1') === v).length;
+          const count = questionBank.filter(q => q.path === path && String(q.volume || 'Vol. 1') === v).length;
           return `
             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800">
-              <span>${escapeHtml(v)} (${cnt})</span>
-              <button type="button" onclick="openDeleteVolumeModal('${escapeHtml(path)}', '${escapeHtml(v)}')" class="text-rose-600 hover:text-rose-800 font-black cursor-pointer">✕</button>
+              <span>${escapeHtml(v)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-white text-emerald-800 text-[10px] border border-slate-200">${count} soal</span>
+              ${vols.length > 1 ? `<button type="button" onclick="openDeleteVolumeModal('${escapeHtml(path)}', '${escapeHtml(v)}')" class="text-rose-600 hover:text-rose-800 font-black ml-0.5 cursor-pointer">✕</button>` : ''}
             </div>
           `;
         }).join('');
+      }
+
+      const quickDelSel = document.getElementById('deleteVolumeQuickSelect');
+      if (quickDelSel) {
+        const prev = quickDelSel.value;
+        quickDelSel.innerHTML = vols.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+        if (vols.includes(prev)) quickDelSel.value = prev;
       }
     }
 
@@ -7282,7 +7381,7 @@
       syncPacketCodeFormDropdowns();
       syncFormVolumeSelect();
       syncCsvTargetVolumeOptions();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['volumes']);
       showAppToast(`Volume "${volName}" ditambahkan ke ${getPathDisplayName(path)}.`, 'SUCCESS');
     }
 
@@ -7347,7 +7446,7 @@
       renderPacketCodesList();
       syncFormVolumeSelect();
       onFilterBankPathChange();
-      if (canSyncToServer()) pushAllToServer(false, true);
+      if (canSyncToServer()) pushPartialToServer(['questions', 'packets', 'volumes'], false, true);
       showAppToast(`Volume "${volume}" berhasil dihapus.`, 'SUCCESS');
     }
 
@@ -7394,8 +7493,24 @@
       if (closeInp) closeInp.value = '';
       saveAllToLocalStorage();
       renderPacketCodesList();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['packets']);
       showAppToast(`Kode paket "${code}" (${volume}${maxQuestions > 0 ? `, maks. ${maxQuestions} soal` : ''}) berhasil disimpan.`, 'SUCCESS');
+    }
+
+    function togglePacketHiddenState(code) {
+      const pkt = examPacketCodes.find(p => String(p.code) === String(code));
+      if (!pkt) return;
+      pkt.hidden = !pkt.hidden;
+      saveAllToLocalStorage();
+      renderPacketCodesList();
+      if (canSyncToServer()) pushPartialToServer(['packets']);
+    }
+
+    function deleteExamPacketCode(code) {
+      examPacketCodes = examPacketCodes.filter(p => String(p.code) !== String(code));
+      saveAllToLocalStorage();
+      renderPacketCodesList();
+      if (canSyncToServer()) pushPartialToServer(['packets']);
     }
 
     function togglePacketHiddenState(code) {
@@ -7581,7 +7696,7 @@
         saveAllToLocalStorage();
         renderPathVolumesList();
         onFilterBankPathChange();
-        if (canSyncToServer()) pushAllToServer(false);
+        if (canSyncToServer()) pushPartialToServer(['questions', 'volumes']);
         showAppToast(`Berhasil mengimpor ${importedCount} soal dari CSV!`, 'SUCCESS');
       };
       reader.readAsText(file);
@@ -7729,6 +7844,8 @@
       const imgEl = document.getElementById('qFormImagePreviewImg');
       if (imgWrap && imgEl) {
         if (imgUrl.trim()) {
+          imgEl.dataset.fallbackStep = '0';
+          imgEl.onerror = () => handleDriveImageError(imgEl, imgUrl);
           imgEl.src = normalizeMediaUrlForDisplay(imgUrl, 'IMAGE');
           imgWrap.classList.remove('hidden');
         } else {
@@ -7894,7 +8011,7 @@
       resetQuestionForm();
       renderPathVolumesList();
       onFilterBankPathChange();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['questions']);
       showAppToast('Butir soal berhasil disimpan!', 'SUCCESS');
     }
 
@@ -7948,26 +8065,26 @@
       saveAllToLocalStorage();
       renderPathVolumesList();
       renderSenseiQuestionBank();
-      if (canSyncToServer()) pushAllToServer(false, true);
+      if (canSyncToServer()) pushPartialToServer(['questions'], false, true);
       showAppToast('Soal berhasil dihapus.', 'INFO');
     }
 
     function onFilterBankPathChange() {
+      bankQuestionRenderLimit = 40;
       const path = document.getElementById('filterBankPath')?.value || 'ALL';
       const secSel = document.getElementById('filterBankSection');
       const volSel = document.getElementById('filterBankVolume');
-      const prevSec = secSel?.value || 'ALL';
-      const prevVol = volSel?.value || 'ALL';
+      const prevSec = secSel ? secSel.value : 'ALL';
+      const prevVol = volSel ? volSel.value : 'ALL';
 
       if (secSel) {
         if (path === 'ALL') {
           secSel.innerHTML = `<option value="ALL">Semua Sesi</option>`;
           secSel.value = 'ALL';
-        } else if (path === 'KANJI') {
-          secSel.innerHTML = `<option value="ALL">Semua Sesi</option><option value="kanji_yomi_imi">Kartu Kanji</option>`;
-          secSel.value = (prevSec === 'ALL' || prevSec === 'kanji_yomi_imi') ? prevSec : 'ALL';
         } else {
-          const secs = PATH_SECTIONS[path] || [];
+          const secs = path === 'KANJI'
+            ? [{ id: 'kanji_yomi_imi', label: 'Kartu Kanji (Baca & Arti)' }]
+            : (PATH_SECTIONS[path] || []);
           secSel.innerHTML = `<option value="ALL">Semua Sesi</option>` + secs.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`).join('');
           secSel.value = (prevSec === 'ALL' || secs.some(s => s.id === prevSec)) ? prevSec : 'ALL';
         }
@@ -7983,6 +8100,11 @@
           volSel.value = (prevVol === 'ALL' || vols.includes(prevVol)) ? prevVol : 'ALL';
         }
       }
+      renderSenseiQuestionBank();
+    }
+
+    function loadMoreBankQuestions() {
+      bankQuestionRenderLimit += 40;
       renderSenseiQuestionBank();
     }
 
@@ -8008,7 +8130,10 @@
         return;
       }
 
-      container.innerHTML = filtered.map((q, idx) => `
+      const visibleList = filtered.slice(0, bankQuestionRenderLimit);
+      const remainingCount = filtered.length - visibleList.length;
+
+      container.innerHTML = visibleList.map((q, idx) => `
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2 text-xs">
           <div class="space-y-1 min-w-0">
             <div class="flex flex-wrap items-center gap-1.5">
@@ -8024,7 +8149,11 @@
             <button type="button" onclick="deleteQuestionById('${escapeHtml(q.id)}')" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-slate-300 font-bold cursor-pointer">🗑️</button>
           </div>
         </div>
-      `).join('');
+      `).join('') + (remainingCount > 0 ? `
+        <button type="button" onclick="loadMoreBankQuestions()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold cursor-pointer">
+          ⬇️ Tampilkan Lebih Banyak (${remainingCount} soal tersisa)
+        </button>
+      ` : '');
     }
 
     // ==================== TAB 2 SENSEI: ATURAN SKOR & WAKTU ====================
@@ -8048,7 +8177,7 @@
       if (appRules.classRulesByClass && appRules.classRulesByClass[target]) {
         delete appRules.classRulesByClass[target];
         saveAllToLocalStorage();
-        if (canSyncToServer()) pushAllToServer(false);
+        if (canSyncToServer()) pushPartialToServer(['rules']);
       }
       loadRulesToSenseiForm(false);
       showAppToast(`Aturan khusus kelas "${target}" direset ke aturan Global.`, 'INFO');
@@ -8401,7 +8530,7 @@
         const resetBtn = document.getElementById('resetClassSpecificRuleBtn');
         if (resetBtn) resetBtn.classList.remove('hidden');
       }
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['rules']);
       showAppToast(targetScope === 'GLOBAL'
         ? 'Pengaturan skor, waktu, dan aturan Global berhasil disimpan!'
         : `Aturan khusus untuk kelas "${targetScope}" berhasil disimpan!`, 'SUCCESS');
@@ -8562,7 +8691,7 @@
       saveAllToLocalStorage();
       renderPathVolumesList();
       renderSenseiQuestionBank();
-      if (canSyncToServer()) pushAllToServer(false, true);
+      if (canSyncToServer()) pushPartialToServer(['questions'], false, true);
       showAppToast('Soal duplikat berhasil dihapus.', 'SUCCESS');
       renderDuplicateQuestionsList();
     }
@@ -8586,7 +8715,7 @@
       saveAllToLocalStorage();
       renderPathVolumesList();
       renderSenseiQuestionBank();
-      if (canSyncToServer()) pushAllToServer(false, true);
+      if (canSyncToServer()) pushPartialToServer(['questions'], false, true);
       renderDuplicateQuestionsList();
       showAppToast(`${removed} soal duplikat berhasil dihapus (masing-masing disisakan 1).`, 'SUCCESS');
     }
@@ -8816,6 +8945,33 @@
       }
     }
 
+    const chartZoomLevels = {};
+
+    function applyChartZoom(containerId) {
+      const container = document.getElementById(containerId);
+      const label = document.getElementById(`zoomLabel_${containerId}`);
+      const zoom = chartZoomLevels[containerId] || 1;
+      if (container) {
+        container.style.transform = `scale(${zoom})`;
+        container.style.width = zoom > 1 ? `${Math.round(zoom * 100)}%` : '';
+      }
+      if (label) {
+        label.textContent = `${Math.round(zoom * 100)}%`;
+      }
+    }
+
+    function adjustChartZoom(containerId, delta) {
+      const current = chartZoomLevels[containerId] || 1;
+      const next = Math.max(0.6, Math.min(2.4, Math.round((current + delta) * 10) / 10));
+      chartZoomLevels[containerId] = next;
+      applyChartZoom(containerId);
+    }
+
+    function resetChartZoom(containerId) {
+      chartZoomLevels[containerId] = 1;
+      applyChartZoom(containerId);
+    }
+
     function toggleChartFullScreen(cardId, btnEl) {
       const card = document.getElementById(cardId);
       if (!card) return;
@@ -8872,7 +9028,7 @@
         rec.date = newDate;
         saveAllToLocalStorage();
         renderSenseiRecapAndCharts();
-        if (canSyncToServer()) pushAllToServer(false);
+        if (canSyncToServer()) pushPartialToServer(['results']);
         showAppToast('Tanggal ujian berhasil diperbarui!', 'SUCCESS');
       }
       closeEditResultDateModal();
@@ -8979,7 +9135,7 @@
         rec.senseiComment = (document.getElementById('senseiCommentTextarea')?.value || '').trim();
         saveAllToLocalStorage();
         renderSenseiRecapAndCharts();
-        if (canSyncToServer()) pushAllToServer(false);
+        if (canSyncToServer()) pushPartialToServer(['results']);
         showAppToast('Catatan evaluasi Sensei berhasil disimpan!', 'SUCCESS');
       }
       closeSenseiCommentModal();
@@ -8998,7 +9154,7 @@
       }
       saveAllToLocalStorage();
       renderSenseiRecapAndCharts();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['results']);
       showAppToast(`${count} komentar evaluasi berhasil diisi otomatis!`, 'SUCCESS');
     }
 
@@ -9139,7 +9295,7 @@
       saveAllToLocalStorage();
       renderPathVolumesList();
       renderPacketCodesList();
-      if (canSyncToServer()) pushAllToServer(false);
+      if (canSyncToServer()) pushPartialToServer(['questions', 'packets', 'volumes']);
       showAppToast(`Paket Remidial "${code}" (${selectedQuestions.length} soal) berhasil dibuat di Tab 1!`, 'SUCCESS');
     }
 
@@ -9391,7 +9547,7 @@
           <div style="display:flex; gap:16px; align-items:center; padding:12px 14px; margin-bottom:14px; border:1px solid #cbd5e1; border-radius:12px; background:#f8fafc;">
             <div style="display:flex; flex-direction:column; align-items:center; gap:6px; flex-shrink:0;">
               <div style="width:88px; height:108px; border:2px solid #cbd5e1; border-radius:10px; background:#ffffff; overflow:hidden; display:flex; align-items:center; justify-content:center; position:relative;">
-                <img id="raporPhotoImg" src="${escapeHtml(studentPhotoDisplayUrl)}" referrerpolicy="no-referrer" alt="Foto Peserta" style="display:${studentPhotoDisplayUrl ? 'block' : 'none'}; width:100%; height:100%; object-fit:cover;" />
+                <img id="raporPhotoImg" src="${escapeHtml(studentPhotoDisplayUrl)}" referrerpolicy="no-referrer" alt="Foto Peserta" onerror="var step=parseInt(this.dataset.step||'0',10);var m='${escapeHtml(studentPhotoRaw)}'.match(/(?:file\/d\/|\/d\/|[?&]id=|thumbnail\?id=)([a-zA-Z0-9_-]{10,})/);if(m&&m[1]&&step===0){this.dataset.step='1';this.src='https://lh3.googleusercontent.com/d/'+m[1]+'=w1200';}else if(m&&m[1]&&step===1){this.dataset.step='2';this.src='https://drive.google.com/uc?export=view&id='+m[1];}else{this.onerror=null;this.style.display='none';var ph=document.getElementById('raporPhotoPlaceholder');if(ph)ph.style.display='block';}" style="display:${studentPhotoDisplayUrl ? 'block' : 'none'}; width:100%; height:100%; object-fit:cover;" />
                 <div id="raporPhotoPlaceholder" style="display:${studentPhotoDisplayUrl ? 'none' : 'block'}; text-align:center; padding:6px;">
                   <div style="font-size:26px;">👤</div>
                   <div style="font-size:9px; font-weight:700; color:#64748b; text-transform:uppercase; margin-top:2px;">Foto Peserta</div>
@@ -9923,40 +10079,43 @@
       }
     }
 
-    async function syncSingleResultToServer(rec, showFeedback = false) {
-      if (!canSyncToServer() || !rec) return;
-      if (showFeedback) showServerLoading('Mengirim Nilai Ujian...', 'Menyimpan hasil ujian ke server.');
-      const payload = { action: 'submitResult', result: rec };
+    async function pushPartialToServer(categories = [], showFeedback = false, forceOverwriteQuestions = false) {
+      if (!canSyncToServer()) return;
+      const cats = Array.isArray(categories) ? categories : [categories];
+      if (cats.length === 0) return;
+
+      const payload = { action: 'push', forceOverwriteQuestions, isPartial: true };
+      if (cats.includes('questions')) payload.questions = questionBank;
+      if (cats.includes('students')) payload.students = studentList;
+      if (cats.includes('classes')) payload.classes = managedClasses;
+      if (cats.includes('packets')) payload.packets = examPacketCodes;
+      if (cats.includes('volumes')) payload.volumes = customVolumesByPath;
+      if (cats.includes('rules')) payload.rules = appRules;
+      if (cats.includes('results')) payload.results = examResults;
+
+      if (showFeedback) showServerLoading('Menyimpan Perubahan...', `Mengirim pembaruan (${cats.join(', ')}) ke server.`);
       if (isGasClientRuntime()) {
         window.google.script.run
           .withSuccessHandler(() => {
             hideServerLoading();
-            rec.syncedToServer = true;
-            saveAllToLocalStorage();
-            updateResultSyncStatusIndicator(rec);
-            if (showFeedback) showAppToast('Nilai ujian tersimpan ke Google Sheets!', 'SUCCESS');
+            if (showFeedback) showAppToast('Perubahan berhasil disimpan ke server!', 'SUCCESS');
           })
           .withFailureHandler(() => {
             hideServerLoading();
-            if (showFeedback) showAppToast('Gagal menyimpan nilai ke server. Klik Kirim Ulang Nilai.', 'ERROR');
+            if (showFeedback) showAppToast('Gagal menyimpan perubahan ke server.', 'ERROR');
           })
-          .apiSubmitSingleResult(JSON.stringify(payload));
+          .apiPushAllData(JSON.stringify(payload));
         return;
       }
       try {
-        const resp = await fetch(serverUrl, {
+        await fetch(serverUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        if (resp.ok) {
-          rec.syncedToServer = true;
-          saveAllToLocalStorage();
-          updateResultSyncStatusIndicator(rec);
-          if (showFeedback) showAppToast('Nilai ujian tersimpan ke server!', 'SUCCESS');
-        }
+        if (showFeedback) showAppToast('Perubahan berhasil disimpan ke server!', 'SUCCESS');
       } catch (e) {
-        if (showFeedback) showAppToast('Gagal mengirim nilai ke server.', 'ERROR');
+        if (showFeedback) showAppToast('Gagal menyimpan perubahan ke server.', 'ERROR');
       } finally {
         if (showFeedback) hideServerLoading();
       }
