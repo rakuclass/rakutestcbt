@@ -2370,6 +2370,17 @@
       return secId || '';
     }
 
+    function normalizeExamPath(rawPath) {
+      const p = String(rawPath || '').trim().toUpperCase();
+      if (!p) return 'JFT';
+      if (p === 'DAILY' || p === 'HARIAN' || p.includes('HARIAN') || p.includes('LATIHAN')) return 'DAILY';
+      if (p === 'JFT' || p.includes('JFT')) return 'JFT';
+      if (p === 'JLPT' || p.includes('JLPT')) return 'JLPT';
+      if (p === 'KOTOBA' || p.includes('KOTOBA')) return 'KOTOBA';
+      if (p === 'KANJI' || p.includes('KANJI')) return 'KANJI';
+      return p;
+    }
+
     function isSusunKalimatQuestion(q) {
       if (!q) return false;
       const norm = normalizeSectionId(q.section);
@@ -3634,6 +3645,8 @@
       if (!q || typeof q !== 'object') return q;
       return {
         ...q,
+        path: normalizeExamPath(q.path),
+        section: normalizeSectionId(q.section),
         passage: normalizeFuriganaMarkup(q.passage || ''),
         prompt: normalizeFuriganaMarkup(q.prompt || ''),
         options: Array.isArray(q.options) ? q.options.map(o => normalizeFuriganaMarkup(o)) : ['', '', '', ''],
@@ -9960,10 +9973,19 @@
         managedClasses = data.classes.length > 0 ? data.classes : ['Kelas A'];
       }
       if (Array.isArray(data.packets) && data.packets.length > 0) {
-        examPacketCodes = data.packets;
+        examPacketCodes = data.packets.map(p => ({
+          ...p,
+          path: normalizeExamPath(p.path)
+        }));
       }
       if (data.volumes && typeof data.volumes === 'object') {
-        customVolumesByPath = { ...customVolumesByPath, ...data.volumes };
+        const normVols = { ...customVolumesByPath };
+        Object.keys(data.volumes).forEach(k => {
+          const nk = normalizeExamPath(k);
+          const merged = new Set([...(normVols[nk] || []), ...(Array.isArray(data.volumes[k]) ? data.volumes[k] : [])]);
+          normVols[nk] = Array.from(merged);
+        });
+        customVolumesByPath = normVols;
       }
       if (data.rules && typeof data.rules === 'object') {
         appRules = { ...appRules, ...data.rules };
@@ -9971,7 +9993,7 @@
       if (Array.isArray(data.results)) {
         const mergedMap = new Map();
         examResults.forEach(r => { if (!deletedResultIds.includes(String(r.id))) mergedMap.set(String(r.id), r); });
-        data.results.forEach(r => { if (!deletedResultIds.includes(String(r.id))) mergedMap.set(String(r.id), { ...r, syncedToServer: true }); });
+        data.results.forEach(r => { if (!deletedResultIds.includes(String(r.id))) mergedMap.set(String(r.id), { ...r, path: normalizeExamPath(r.path), syncedToServer: true }); });
         examResults = Array.from(mergedMap.values());
       }
       if (data.sheetUrl) {
