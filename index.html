@@ -9236,10 +9236,9 @@
             });
           }
           const group = map.get(key);
-          const ansNum = d.userAnswer ? String(d.userAnswer).trim() : '';
           const ansText = String(d.userAnswerText || '').trim();
           const formattedChoice = ansText && ansText !== 'Tidak dijawab'
-            ? (ansNum && d.path !== 'KANJI' && !d.isOrder ? `(${ansNum}) ${ansText}` : ansText)
+            ? ansText
             : 'Tidak dijawab';
 
           group.wrongEntries.push({
