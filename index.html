@@ -4639,7 +4639,17 @@
       });
 
       if (details.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-white rounded-xl border border-slate-200">Tidak ada butir soal pada kategori filter ini.</div>`;
+        if ((currentReviewExamRecord.questionDetails || []).length === 0) {
+          container.innerHTML = `
+            <div class="p-6 text-center text-xs text-slate-600 bg-white rounded-xl border border-amber-200 space-y-2.5">
+              <div class="font-extrabold text-amber-900">ℹ️ Rincian soal untuk riwayat ini belum tersimpan di perangkat ini.</div>
+              <div class="text-[11px] text-slate-500">Untuk menjaga penyimpanan browser tetap ringan, rincian jawaban disimpan di server Google Sheets.</div>
+              ${canSyncToServer() ? `<button type="button" onclick="refreshStudentHistoryFromServer().then(()=>openExamReviewById('${escapeHtml(currentReviewExamRecord.id)}'))" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">🔄 Tarik Rincian dari Server</button>` : ''}
+            </div>
+          `;
+        } else {
+          container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-white rounded-xl border border-slate-200">Tidak ada butir soal pada kategori filter ini.</div>`;
+        }
         return;
       }
 
@@ -10430,8 +10440,21 @@
       }
       if (Array.isArray(data.results)) {
         const mergedMap = new Map();
-        examResults.forEach(r => { if (!deletedResultIds.includes(String(r.id))) mergedMap.set(String(r.id), r); });
-        data.results.forEach(r => { if (!deletedResultIds.includes(String(r.id))) mergedMap.set(String(r.id), { ...r, path: normalizeExamPath(r.path), syncedToServer: true }); });
+        const serverIds = new Set(data.results.map(r => String(r.id)));
+        examResults.forEach(r => {
+          const rid = String(r.id);
+          if (deletedResultIds.includes(rid)) return;
+          // Pertahankan data lokal hanya jika masih ada di server ATAU belum pernah tersinkron (offline)
+          if (serverIds.has(rid) || !r.syncedToServer) {
+            mergedMap.set(rid, r);
+          }
+        });
+        data.results.forEach(r => {
+          const rid = String(r.id);
+          if (!deletedResultIds.includes(rid)) {
+            mergedMap.set(rid, { ...r, path: normalizeExamPath(r.path), syncedToServer: true });
+          }
+        });
         examResults = Array.from(mergedMap.values());
       }
       if (data.sheetUrl) {
