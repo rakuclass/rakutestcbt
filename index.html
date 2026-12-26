@@ -138,6 +138,19 @@
     </div>
   </div>
 
+  <!-- Overlay Peringatan Anti-Curang (Pindah Tab / Split-Screen) -->
+  <div id="cheatFreezeOverlay" class="fixed inset-0 z-[9998] hidden items-center justify-center bg-rose-950/90 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border-2 border-rose-500 text-center space-y-3">
+      <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-700 mx-auto flex items-center justify-center text-3xl font-extrabold">⚠️</div>
+      <h3 class="text-base font-black text-rose-900">Peringatan Anti-Curang!</h3>
+      <p class="text-xs text-slate-700">Anda terdeteksi meninggalkan layar ujian (pindah tab / split-screen). Pelanggaran tercatat: <strong id="freezeViolationCount" class="text-rose-700">1x</strong>.</p>
+      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+        <div class="text-[11px] font-bold text-rose-800">Layar dibuka kembali dalam</div>
+        <div id="freezeCountdownText" class="text-3xl font-mono font-black text-rose-700">5</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Gelembung Waktu & Progres Mengambang Saat Layar Ujian Di-scroll -->
   <div id="floatingTimerBubble" class="fixed top-14 right-3 sm:right-5 z-50 hidden opacity-0 transition-opacity duration-200 no-print pointer-events-none">
     <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/95 text-white border border-slate-700 shadow-xl backdrop-blur-xs text-xs">
@@ -878,23 +891,42 @@
 
     <!-- ==================== VIEW 2: LAYAR PENGERJAAN UJIAN ==================== -->
     <section id="viewExam" class="hidden flex-1 w-full max-w-7xl mx-auto px-2.5 sm:px-4 pt-3 pb-36">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <aside class="lg:col-span-3 bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
-          <div class="bg-slate-800 text-white px-3 py-2 text-xs font-bold flex items-center justify-between">
-            <span>Navigasi Soal</span>
-            <span id="oneWayBadge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">Satu Arah</span>
+      <!-- Layar Jeda Istirahat Khusus JLPT (Mode Simulasi Penuh) -->
+      <div id="jlptBreakOverlay" class="hidden max-w-xl mx-auto my-8 bg-white rounded-2xl p-6 sm:p-8 shadow-lg border-2 border-indigo-200 text-center space-y-5">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-700 mx-auto flex items-center justify-center text-3xl font-extrabold">☕</div>
+        <div class="space-y-1">
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold uppercase tracking-wider">Simulasi JLPT • Jeda Istirahat</span>
+          <h2 id="jlptBreakTitle" class="text-xl font-black text-slate-900 mt-2">Sesi 1 Selesai & Terkunci</h2>
+          <p id="jlptBreakDesc" class="text-xs sm:text-sm text-slate-600">Jawaban Anda telah tersimpan otomatis. Silakan beristirahat sejenak sebelum melanjutkan ke sesi berikutnya.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-1">
+          <div class="text-[11px] font-bold text-indigo-800 uppercase">Sisa Waktu Istirahat</div>
+          <div id="jlptBreakTimerText" class="text-4xl font-mono font-black text-indigo-950">05:00</div>
+          <div id="jlptBreakNextSessionLabel" class="text-xs font-bold text-indigo-700 pt-1">Sesi Berikutnya: -</div>
+        </div>
+        <button type="button" onclick="continueFromJlptBreak()" class="w-full py-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-extrabold shadow-sm transition cursor-pointer">
+          ▶ Lanjut ke Sesi Berikutnya Sekarang
+        </button>
+      </div>
+
+      <div id="examMainGridWrap" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <aside class="lg:col-span-3 space-y-3 no-print">
+          <div class="bg-white rounded-xl border border-slate-300 shadow-xs p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <span class="text-xs font-extrabold text-slate-900">📑 Daftar Sesi</span>
+              <span id="oneWayBadge" class="hidden px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold">🔒 1 Arah</span>
+            </div>
+            <div id="examSectionList" class="space-y-1.5"></div>
           </div>
 
-          <div id="examSectionList" class="p-2 bg-slate-100 border-b border-slate-200 space-y-1"></div>
-
-          <div class="p-3">
-            <div class="text-[11px] font-semibold text-slate-500 mb-2 flex items-center justify-between">
-              <span>Daftar Nomor</span>
-              <span id="examSectionProgressText" class="text-emerald-700 font-bold">0/12 Terjawab</span>
+          <div class="bg-white rounded-xl border border-slate-300 shadow-xs p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-900">🔢 Nomor Soal</span>
+              <span id="examSectionProgressText" class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">0/0 Terjawab</span>
             </div>
-            <div id="questionNumberGrid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-1.5 max-h-[340px] overflow-y-auto pr-1"></div>
-
-            <div class="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap gap-2 text-[10px] text-slate-600">
+            <div id="questionNumberGrid" class="grid grid-cols-5 gap-1.5"></div>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 text-[10px] text-slate-600 font-semibold">
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-indigo-700 inline-block"></i>Aktif</span>
               <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block"></i>Dijawab</span>
               <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block"></i>Ragu</span>
               <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-slate-300 inline-block"></i>Terkunci</span>
@@ -1264,6 +1296,38 @@
                     <option value="N1">N1</option>
                   </select>
                 </div>
+                <div id="packetCodeJlptModeWrap" class="hidden col-span-2 p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2 text-xs">
+                  <div class="font-extrabold text-indigo-950">⚙️ Pengaturan Khusus Jalur JLPT</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Mode Pengerjaan</label>
+                      <select id="packetCodeJlptModeSelect" onchange="togglePacketCodeJlptPartialFields()" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+                        <option value="FULL">Simulasi Penuh (Semua Sesi + Jeda)</option>
+                        <option value="PARTIAL">Cicil / Per Sesi (Akumulasi Kode Induk)</option>
+                      </select>
+                    </div>
+                    <div id="packetCodeJlptBreakWrap">
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Durasi Jeda Istirahat (Menit)</label>
+                      <input id="packetCodeJlptBreakMinInput" type="number" min="0" max="30" value="5" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                    </div>
+                    <div id="packetCodeJlptSessionWrap" class="hidden">
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Pilih Sesi Paket Ini</label>
+                      <select id="packetCodeJlptSessionSelect" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+                        <option value="jlpt_moji_goi">Sesi 1: Moji-Goi (文字・語彙)</option>
+                        <option value="jlpt_bunpo_dokkai">Sesi 2: Bunpo & Dokkai (文法・読解)</option>
+                        <option value="jlpt_choukai">Sesi 3: Choukai (聴解)</option>
+                      </select>
+                    </div>
+                    <div id="packetCodeJlptGroupWrap" class="hidden">
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Kode Induk (Pengikat Nilai)</label>
+                      <input id="packetCodeJlptGroupInput" type="text" placeholder="Contoh: JLPT-N5-TRYOUT1" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-mono font-bold uppercase" />
+                    </div>
+                    <div id="packetCodeJlptCustomDurationWrap" class="col-span-1 sm:col-span-2">
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Durasi Khusus (Menit) — Opsional</label>
+                      <input id="packetCodeJlptCustomDurationInput" type="number" min="1" max="240" placeholder="Kosongkan untuk durasi resmi JLPT (mis. N5 Sesi 1 = 20 mnt)" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                    </div>
+                  </div>
+                </div>
               </div>
               <button type="button" onclick="createExamPacketCode()" class="w-full py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer">
                 + Buat & Kunci Kode Paket Soal
@@ -1338,7 +1402,7 @@
                 </div>
                 <div id="qFormLevelWrap" class="hidden">
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Level JLPT</label>
-                  <select id="qFormLevel" onchange="syncFormVolumeSelect()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold">
+                  <select id="qFormLevel" onchange="syncFormSectionSelect(); syncFormVolumeSelect();" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold">
                     <option value="N5">N5</option>
                     <option value="N4">N4</option>
                     <option value="N3">N3</option>
@@ -1363,6 +1427,17 @@
                     </label>
                     <button type="button" onclick="testFormAudioPreview()" title="Uji Putar Audio" class="px-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-xs font-extrabold shrink-0 cursor-pointer">🔊</button>
                   </div>
+                </div>
+              </div>
+
+              <div id="qFormJlptMondaiWrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                <div>
+                  <label class="block text-[11px] font-bold text-indigo-900 mb-1">Label Mondai (Opsional)</label>
+                  <input id="qFormMondai" type="text" placeholder="Contoh: 問題1" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold jp-font" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-bold text-indigo-900 mb-1">Instruksi Mondai (Opsional)</label>
+                  <input id="qFormMondaiTitle" type="text" placeholder="Contoh: ___のことばはひらがなでどう書きますか。" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs jp-font" />
                 </div>
               </div>
 
@@ -1639,14 +1714,55 @@
               <span class="text-[11px] font-bold text-indigo-900">Skala 0–180</span>
             </div>
             <div class="space-y-2.5 text-xs">
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block font-bold text-slate-700 mb-1">Durasi JLPT (Menit)</label>
-                  <input id="ruleJlptDurationMin" type="number" min="10" max="240" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 font-extrabold" />
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Total Durasi JLPT per Level (Menit)</label>
+                <div class="grid grid-cols-5 gap-1">
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N5</span>
+                    <input id="ruleJlptDurN5" type="number" min="10" max="240" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N4</span>
+                    <input id="ruleJlptDurN4" type="number" min="10" max="240" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N3</span>
+                    <input id="ruleJlptDurN3" type="number" min="10" max="240" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N2</span>
+                    <input id="ruleJlptDurN2" type="number" min="10" max="240" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N1</span>
+                    <input id="ruleJlptDurN1" type="number" min="10" max="240" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                  </div>
                 </div>
-                <div>
-                  <label class="block font-bold text-slate-700 mb-1">Min. Skor per Sesi</label>
-                  <input id="ruleJlptSectionMinScore" type="number" min="0" max="60" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 font-extrabold" title="Batas minimum tiap sesi (0-60)" />
+                <p class="text-[10px] text-indigo-800/80 mt-1">Default resmi: N5 (90), N4 (115), N3 (140), N2 (155), N1 (170). Saat ujian, timer tetap otomatis dibagi per sesi.</p>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Min. Skor per Sesi (0–60)</label>
+                <div class="grid grid-cols-5 gap-1">
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N5</span>
+                    <input id="ruleJlptSecMinN5" type="number" min="0" max="60" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas minimum sesi N5 (0-60)" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N4</span>
+                    <input id="ruleJlptSecMinN4" type="number" min="0" max="60" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas minimum sesi N4 (0-60)" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N3</span>
+                    <input id="ruleJlptSecMinN3" type="number" min="0" max="60" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas minimum sesi N3 (0-60)" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N2</span>
+                    <input id="ruleJlptSecMinN2" type="number" min="0" max="60" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas minimum sesi N2 (0-60)" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-center text-slate-500">N1</span>
+                    <input id="ruleJlptSecMinN1" type="number" min="0" max="60" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas minimum sesi N1 (0-60)" />
+                  </div>
                 </div>
               </div>
               <div>
@@ -1654,23 +1770,23 @@
                 <div class="grid grid-cols-5 gap-1">
                   <div>
                     <span class="block text-[10px] font-bold text-center text-slate-500">N5</span>
-                    <input id="ruleJlptPassN5" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                    <input id="ruleJlptPassN5" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas skor lulus total N5 (0-180)" />
                   </div>
                   <div>
                     <span class="block text-[10px] font-bold text-center text-slate-500">N4</span>
-                    <input id="ruleJlptPassN4" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                    <input id="ruleJlptPassN4" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas skor lulus total N4 (0-180)" />
                   </div>
                   <div>
                     <span class="block text-[10px] font-bold text-center text-slate-500">N3</span>
-                    <input id="ruleJlptPassN3" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                    <input id="ruleJlptPassN3" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas skor lulus total N3 (0-180)" />
                   </div>
                   <div>
                     <span class="block text-[10px] font-bold text-center text-slate-500">N2</span>
-                    <input id="ruleJlptPassN2" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                    <input id="ruleJlptPassN2" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas skor lulus total N2 (0-180)" />
                   </div>
                   <div>
                     <span class="block text-[10px] font-bold text-center text-slate-500">N1</span>
-                    <input id="ruleJlptPassN1" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" />
+                    <input id="ruleJlptPassN1" type="number" min="0" max="180" class="w-full rounded-lg border border-indigo-300 bg-white px-1.5 py-1.5 text-center font-extrabold" title="Batas skor lulus total N1 (0-180)" />
                   </div>
                 </div>
               </div>
@@ -2281,6 +2397,9 @@
               <button type="button" onclick="autoFillAllEmptySenseiComments()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold cursor-pointer" title="Isi otomatis komentar evaluasi untuk seluruh siswa yang masih kosong">
                 ✨ Isi Komentar Semua Siswa
               </button>
+              <button type="button" onclick="clearAllSenseiComments()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-extrabold cursor-pointer" title="Hapus semua komentar evaluasi Sensei agar data tetap ringan">
+                🗑️ Hapus Komentar Semua
+              </button>
               <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-xl text-xs">
                 <label for="recapSortOrderSelect" class="font-bold text-slate-600">Urutkan:</label>
                 <select id="recapSortOrderSelect" onchange="renderSenseiRecapAndCharts()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer">
@@ -2365,10 +2484,27 @@
       ]
     };
 
-    function normalizeSectionId(secId) {
-      if (secId === 'daily_menyusun_kalimat') return 'daily_susun_kalimat';
-      return secId || '';
+    // Durasi resmi per sesi JLPT (menit) sesuai level N5–N1
+    const JLPT_SESSION_DURATIONS_MIN = {
+      N5: { jlpt_moji_goi: 20, jlpt_bunpo_dokkai: 40, jlpt_choukai: 30 },
+      N4: { jlpt_moji_goi: 25, jlpt_bunpo_dokkai: 55, jlpt_choukai: 35 },
+      N3: { jlpt_moji_goi: 30, jlpt_bunpo_dokkai: 70, jlpt_choukai: 40 },
+      N2: { jlpt_moji_goi_bunpo_dokkai: 105, jlpt_choukai: 50 },
+      N1: { jlpt_moji_goi_bunpo_dokkai: 110, jlpt_choukai: 60 }
+    };
+
+    function getJlptSectionsForLevel(level) {
+      const lvl = String(level || 'N5').toUpperCase();
+      if (lvl === 'N2' || lvl === 'N1') {
+        return [
+          { id: 'jlpt_moji_goi_bunpo_dokkai', label: '1. Moji-Goi, Bunpo & Dokkai (文字・語彙・文法・読解)', targetCount: 20 },
+          { id: 'jlpt_choukai', label: '2. Choukai (聴解)', targetCount: 10 }
+        ];
+      }
+      return PATH_SECTIONS.JLPT;
     }
+
+    let jlptBreakInterval = null;
 
     function normalizeExamPath(rawPath) {
       const p = String(rawPath || '').trim().toUpperCase();
@@ -2379,6 +2515,12 @@
       if (p === 'KOTOBA' || p.includes('KOTOBA')) return 'KOTOBA';
       if (p === 'KANJI' || p.includes('KANJI')) return 'KANJI';
       return p;
+    }
+
+    function normalizeSectionId(secId) {
+      const s = String(secId || '').trim();
+      if (s === 'daily_menyusun_kalimat') return 'daily_susun_kalimat';
+      return s;
     }
 
     function isSusunKalimatQuestion(q) {
@@ -2395,7 +2537,9 @@
       dailyDurationMin: 30,
       dailyPassScore: 175,
       jlptDurationMin: 105,
+      jlptDurationsByLevel: { N5: 90, N4: 115, N3: 140, N2: 155, N1: 170 },
       jlptSectionMinScore: 19,
+      jlptSectionMinScoresByLevel: { N5: 19, N4: 19, N3: 19, N2: 19, N1: 19 },
       jlptPassScores: { N5: 80, N4: 90, N3: 95, N2: 90, N1: 100 },
       kotobaDurationMin: 20,
       kotobaPassScore: 180,
@@ -3092,11 +3236,6 @@
                 </ol>
               ` : `<div style="font-size:10.5px; color:#047857; font-weight:700;">Seluruh siswa berada di atas kriteria pendampingan pada periode ini.</div>`}
             </div>
-            <div style="width:170px; text-align:center; font-size:10px; color:#475569; flex-shrink:0;">
-              <div>Mengetahui / Evaluasi,</div>
-              <div style="height:36px;"></div>
-              <div style="border-top:1px solid #94a3b8; padding-top:3px; font-weight:800; color:#0f172a;">Sensei Pengampu</div>
-            </div>
           </div>
         </div>
       `;
@@ -3487,6 +3626,8 @@
           appRules = {
             ...JSON.parse(JSON.stringify(DEFAULT_RULES)),
             ...parsed,
+            jlptDurationsByLevel: { ...DEFAULT_RULES.jlptDurationsByLevel, ...(parsed.jlptDurationsByLevel || {}) },
+            jlptSectionMinScoresByLevel: { ...DEFAULT_RULES.jlptSectionMinScoresByLevel, ...(parsed.jlptSectionMinScoresByLevel || {}) },
             jlptPassScores: { ...DEFAULT_RULES.jlptPassScores, ...(parsed.jlptPassScores || {}) },
             furiganaByPath: { ...DEFAULT_RULES.furiganaByPath, ...(parsed.furiganaByPath || {}) },
             oneWayNavByPath: { ...DEFAULT_RULES.oneWayNavByPath, ...(parsed.oneWayNavByPath || {}) },
@@ -3741,17 +3882,6 @@
       if (canSyncToServer()) pushPartialToServer(['students']);
     }
 
-    function updateSingleStudentAbsen(nis, newAbsen) {
-      const st = studentList.find(s => String(s.nis) === String(nis));
-      const num = parseInt(newAbsen, 10);
-      if (!st || isNaN(num) || num < 1) return;
-      st.absenNo = num;
-      st.customAbsen = true;
-      saveAllToLocalStorage();
-      renderSenseiStudentsTable();
-      if (canSyncToServer()) pushAllToServer(false);
-    }
-
     function syncAllClassDropdowns() {
       const classes = getAllAvailableClasses();
       const optsHtml = classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
@@ -3823,15 +3953,6 @@
       syncAllClassDropdowns();
       renderManagedClassesBadges();
       if (canSyncToServer()) pushPartialToServer(['classes']);
-    }
-
-    function removeManagedClassBySensei(clsName) {
-      managedClasses = managedClasses.filter(c => c !== clsName);
-      if (managedClasses.length === 0) managedClasses = ['Kelas A'];
-      saveAllToLocalStorage();
-      syncAllClassDropdowns();
-      renderManagedClassesBadges();
-      if (canSyncToServer()) pushAllToServer(false);
     }
 
     function getClassEvaluationTargets(className) {
@@ -4766,6 +4887,12 @@
       const targetSecId = isSecMetric ? metricMode.slice(4) : null;
       const maxVal = (isSecMetric || isAllSessionsMode) ? 100 : 250;
 
+      const isRemedialRecord = (r) => {
+        const code = String(r?.packetCode || '').trim().toUpperCase();
+        const vol = String(r?.volume || '').trim().toUpperCase();
+        return code.startsWith('REMEDIAL-') || code.startsWith('REMIDIAL-') || vol.startsWith('REMIDIAL-');
+      };
+
       // Kumpulkan daftar seluruh sesi yang ada pada hasil ujian terfilter untuk legenda mode ALL_SESSIONS
       const allSessionDefs = [];
       const seenSecIds = new Set();
@@ -4788,10 +4915,12 @@
         let sessionScores = [];
         let examCount = 0;
         let trendDiff = 0;
+        let hasRemedialAttempt = false;
 
         if (stResults.length > 0) {
           hasScore = true;
           examCount = stResults.length;
+          hasRemedialAttempt = stResults.some(isRemedialRecord);
           // Urutkan dari tanggal terbaru untuk mode Ujian Terakhir
           stResults.sort((a, b) => new Date(b.date) - new Date(a.date));
           const latestRes = stResults[0];
@@ -4852,24 +4981,37 @@
           trendDiff,
           durationSec,
           hasScore,
+          hasRemedialAttempt,
           sessionScores
         };
       });
-
-      if (items.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Belum ada daftar siswa di kelas ini.</div>`;
-        return;
-      }
-
-      // Hitung ranking: skor tertinggi lebih unggul; jika skor sama, waktu pengerjaan lebih cepat lebih unggul
-      const rankedCopy = items.slice().sort((a, b) => {
-        if (a.hasScore !== b.hasScore) return a.hasScore ? -1 : 1;
-        if (b.score !== a.score) return b.score - a.score;
-        if (a.durationSec !== b.durationSec) return a.durationSec - b.durationSec;
-        return a.absenNo - b.absenNo;
+      // Hitung ranking: siswa non-remedial menjaga urutan utama; siswa remedial tetap di kelompok bawah (melanjutkan nomor ranking)
+      const regularRanked = items
+        .filter(it => it.hasScore && !it.hasRemedialAttempt)
+        .sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          if (a.durationSec !== b.durationSec) return a.durationSec - b.durationSec;
+          return a.absenNo - b.absenNo;
+        });
+      regularRanked.forEach((it, idx) => {
+        it.rankNo = idx + 1;
+        it.isRemedialRank = false;
       });
-      rankedCopy.forEach((it, idx) => {
-        it.rankNo = it.hasScore ? (idx + 1) : '-';
+
+      const remedialRanked = items
+        .filter(it => it.hasScore && it.hasRemedialAttempt)
+        .sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          if (a.durationSec !== b.durationSec) return a.durationSec - b.durationSec;
+          return a.absenNo - b.absenNo;
+        });
+      remedialRanked.forEach((it, idx) => {
+        it.rankNo = regularRanked.length + idx + 1;
+        it.isRemedialRank = true;
+      });
+
+      items.forEach(it => {
+        if (!it.hasScore) it.rankNo = '-';
       });
 
       items.sort((a, b) => {
@@ -4880,6 +5022,10 @@
         }
         if (sortMode === 'ABSEN_ASC') return a.absenNo - b.absenNo || String(a.name).localeCompare(String(b.name), 'id');
         if (a.hasScore !== b.hasScore) return a.hasScore ? -1 : 1;
+        // Jaga urutan utama reguler tidak tergeser oleh peserta remedial
+        if (Boolean(a.isRemedialRank) !== Boolean(b.isRemedialRank)) {
+          return a.isRemedialRank ? 1 : -1;
+        }
         if (b.score !== a.score) return b.score - a.score;
         if (a.durationSec !== b.durationSec) return a.durationSec - b.durationSec;
         return a.absenNo - b.absenNo;
@@ -4964,7 +5110,7 @@
             return `
               <div class="flex items-center gap-2 text-[11px]">
                 <span class="w-28 sm:w-36 truncate font-bold text-slate-800" title="Rank #${it.rankNo} ${escapeHtml(it.name)}">
-                  #${it.rankNo} ${escapeHtml(it.name)}
+                  #${it.rankNo} ${escapeHtml(it.name)}${it.hasRemedialAttempt ? ' 🔁' : ''}
                 </span>
                 <div class="relative flex-1 h-4 rounded-full bg-slate-200 overflow-hidden">
                   <div style="width:${it.hasScore ? pct : 0}%" class="h-full rounded-full ${barColorCls} transition-all duration-300"></div>
@@ -5073,6 +5219,10 @@
       const path = pkt.path;
       const volume = pkt.volume || 'Vol. 1';
       const level = pkt.level || '';
+      const jlptMode = path === 'JLPT' ? String(pkt.jlptMode || 'FULL').toUpperCase() : 'STANDARD';
+      const jlptTargetSection = (path === 'JLPT' && jlptMode === 'PARTIAL') ? String(pkt.jlptSection || 'jlpt_moji_goi') : '';
+      const jlptGroupCode = (path === 'JLPT' && jlptMode === 'PARTIAL') ? String(pkt.jlptGroupCode || '').trim().toUpperCase() : '';
+      const jlptBreakMin = path === 'JLPT' ? Math.max(0, Number(pkt.jlptBreakMin ?? 5)) : 0;
 
       let pool = questionBank.filter(q => {
         if (q.path !== path) return false;
@@ -5081,6 +5231,7 @@
           : String(volume).split(/\s*\+\s*/).map(v => v.trim()).filter(Boolean);
         if (!pktVols.includes(String(q.volume || 'Vol. 1'))) return false;
         if (path === 'JLPT' && level && q.level && q.level !== level) return false;
+        if (path === 'JLPT' && jlptMode === 'PARTIAL' && jlptTargetSection && normalizeSectionId(q.section) !== jlptTargetSection) return false;
         return true;
       });
 
@@ -5168,7 +5319,7 @@
 
       const sectionsDef = path === 'KANJI'
         ? [{ id: 'kanji_yomi_imi', label: 'Kartu Kanji (Cara Baca & Arti)' }]
-        : (PATH_SECTIONS[path] || []);
+        : (path === 'JLPT' ? getJlptSectionsForLevel(level) : (PATH_SECTIONS[path] || []));
 
       const slides = [];
       const activeSections = [];
@@ -5229,8 +5380,13 @@
       let durationMin = 60;
       if (path === 'JFT') durationMin = Number(appRules.jftDurationMin) || 60;
       else if (path === 'DAILY') durationMin = Number(appRules.dailyDurationMin) || 30;
-      else if (path === 'JLPT') durationMin = Number(appRules.jlptDurationMin) || 105;
-      else if (path === 'KOTOBA') durationMin = Number(appRules.kotobaDurationMin) || 20;
+      else if (path === 'JLPT') {
+        const lvlKey = (level || 'N5').toUpperCase();
+        const durMap = JLPT_SESSION_DURATIONS_MIN[lvlKey] || JLPT_SESSION_DURATIONS_MIN.N5;
+        const firstSecId = activeSections[0] ? activeSections[0].id : 'jlpt_moji_goi';
+        const customDur = Number(pkt.jlptCustomDurationMin) || 0;
+        durationMin = customDur > 0 ? customDur : (Number(durMap[firstSecId]) || (lvlKey === 'N2' || lvlKey === 'N1' ? 105 : 30));
+      } else if (path === 'KOTOBA') durationMin = Number(appRules.kotobaDurationMin) || 20;
       else if (path === 'KANJI') durationMin = Number(appRules.kanjiDurationMin) || 20;
 
       const stuClsKey = normalizeClassName(activeStudent?.className || '');
@@ -5238,12 +5394,9 @@
       const effectiveRules = clsRule ? { ...appRules, ...clsRule } : appRules;
       const effectiveFuriganaByPath = clsRule?.furiganaByPath ? { ...appRules.furiganaByPath, ...clsRule.furiganaByPath } : (appRules.furiganaByPath || {});
       const effectiveOneWayByPath = clsRule?.oneWayNavByPath ? { ...appRules.oneWayNavByPath, ...clsRule.oneWayNavByPath } : (appRules.oneWayNavByPath || {});
-      const effectiveShuffleQByPath = clsRule?.shuffleQuestionsByPath ? { ...appRules.shuffleQuestionsByPath, ...clsRule.shuffleQuestionsByPath } : (appRules.shuffleQuestionsByPath || {});
-      const effectiveShuffleOptByPath = clsRule?.shuffleOptionsByPath ? { ...appRules.shuffleOptionsByPath, ...clsRule.shuffleOptionsByPath } : (appRules.shuffleOptionsByPath || {});
 
       if (path === 'JFT') durationMin = Number(effectiveRules.jftDurationMin) || 60;
       else if (path === 'DAILY') durationMin = Number(effectiveRules.dailyDurationMin) || 30;
-      else if (path === 'JLPT') durationMin = Number(effectiveRules.jlptDurationMin) || 105;
       else if (path === 'KOTOBA') durationMin = Number(effectiveRules.kotobaDurationMin) || 20;
       else if (path === 'KANJI') durationMin = Number(effectiveRules.kanjiDurationMin) || 20;
 
@@ -5256,7 +5409,11 @@
         path,
         volume,
         level,
-        oneWay: Boolean(effectiveOneWayByPath[path]),
+        jlptMode,
+        jlptGroupCode,
+        jlptBreakMin,
+        currentJlptSectionIdx: 0,
+        oneWay: path === 'JLPT' ? true : Boolean(effectiveOneWayByPath[path]),
         slides,
         sections: activeSections,
         currentSlideIdx: 0,
@@ -5292,10 +5449,96 @@
         updateExamTimerDisplay();
         if (activeExam.remainingSeconds <= 0) {
           clearInterval(examTimerInterval);
+          // Khusus JLPT Mode Simulasi Penuh: jika masih ada sesi berikutnya, lanjut ke Layar Jeda Istirahat
+          if (activeExam.path === 'JLPT' && activeExam.jlptMode === 'FULL' && activeExam.currentJlptSectionIdx < (activeExam.sections.length - 1)) {
+            showAppToast('Waktu sesi selesai! Jawaban sesi dikunci. Memasuki jeda istirahat...', 'INFO');
+            enterJlptBreakScreen();
+            return;
+          }
           showAppToast('Waktu ujian telah habis! Jawaban dikumpulkan otomatis.', 'INFO');
           proceedFinishExamNow();
         }
       }, 1000);
+    }
+
+    function enterJlptBreakScreen() {
+      if (!activeExam || activeExam.path !== 'JLPT') return;
+      stopCurrentAudioPlayback();
+      if (examTimerInterval) {
+        clearInterval(examTimerInterval);
+        examTimerInterval = null;
+      }
+      if (jlptBreakInterval) {
+        clearInterval(jlptBreakInterval);
+        jlptBreakInterval = null;
+      }
+      const curSec = activeExam.sections[activeExam.currentJlptSectionIdx];
+      const nextSec = activeExam.sections[activeExam.currentJlptSectionIdx + 1];
+      if (!nextSec) {
+        proceedFinishExamNow();
+        return;
+      }
+      activeExam.status = 'BREAK';
+      try { localStorage.setItem(STORAGE_KEYS.AUTOSAVE_EXAM, JSON.stringify({ ...activeExam, studentNis: activeStudent?.nis || '' })); } catch (e) {}
+
+      document.getElementById('examMainGridWrap')?.classList.add('hidden');
+      document.getElementById('examBottomNavBar')?.classList.add('hidden');
+      const brkOverlay = document.getElementById('jlptBreakOverlay');
+      if (brkOverlay) brkOverlay.classList.remove('hidden');
+
+      const titleEl = document.getElementById('jlptBreakTitle');
+      const nextLbl = document.getElementById('jlptBreakNextSessionLabel');
+      const timerEl = document.getElementById('jlptBreakTimerText');
+      if (titleEl) titleEl.textContent = `${curSec ? curSec.label : 'Sesi'} Selesai & Terkunci`;
+      if (nextLbl) nextLbl.textContent = `Sesi Berikutnya: ${nextSec.label}`;
+
+      let remBreakSec = Math.max(0, Number(activeExam.jlptBreakMin ?? 5)) * 60;
+      const updateBreakTxt = () => {
+        const m = Math.floor(remBreakSec / 60);
+        const s = remBreakSec % 60;
+        if (timerEl) timerEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+      updateBreakTxt();
+      if (remBreakSec > 0) {
+        jlptBreakInterval = setInterval(() => {
+          remBreakSec -= 1;
+          updateBreakTxt();
+          if (remBreakSec <= 0) {
+            clearInterval(jlptBreakInterval);
+            jlptBreakInterval = null;
+            continueFromJlptBreak();
+          }
+        }, 1000);
+      }
+    }
+
+    function continueFromJlptBreak() {
+      if (!activeExam || activeExam.path !== 'JLPT') return;
+      if (jlptBreakInterval) {
+        clearInterval(jlptBreakInterval);
+        jlptBreakInterval = null;
+      }
+      activeExam.currentJlptSectionIdx += 1;
+      const nextSec = activeExam.sections[activeExam.currentJlptSectionIdx];
+      if (!nextSec) {
+        proceedFinishExamNow();
+        return;
+      }
+      const lvlKey = (activeExam.level || 'N5').toUpperCase();
+      const durMap = JLPT_SESSION_DURATIONS_MIN[lvlKey] || JLPT_SESSION_DURATIONS_MIN.N5;
+      const nextMin = Number(durMap[nextSec.id]) || 30;
+      activeExam.remainingSeconds = nextMin * 60;
+      activeExam.durationSeconds = nextMin * 60;
+      activeExam.currentSlideIdx = nextSec.startSlideIdx;
+      activeExam.status = 'RUNNING';
+
+      document.getElementById('jlptBreakOverlay')?.classList.add('hidden');
+      document.getElementById('examMainGridWrap')?.classList.remove('hidden');
+      document.getElementById('examBottomNavBar')?.classList.remove('hidden');
+
+      renderCurrentExamSlide();
+      startExamCountdownTimer();
+      showAppToast(`Memulai ${nextSec.label} (${nextMin} menit).`, 'INFO');
     }
 
     function updateExamTimerDisplay() {
@@ -5558,6 +5801,13 @@
     function nextSlide() {
       if (!activeExam || activeExam.status !== 'RUNNING') return;
       if (activeExam.currentSlideIdx < activeExam.slides.length - 1) {
+        const curSlide = activeExam.slides[activeExam.currentSlideIdx];
+        const nextSlideObj = activeExam.slides[activeExam.currentSlideIdx + 1];
+        // Khusus JLPT Mode Simulasi Penuh: pindah sesi otomatis melewati Layar Jeda Istirahat
+        if (activeExam.path === 'JLPT' && activeExam.jlptMode === 'FULL' && nextSlideObj && curSlide && nextSlideObj.sectionId !== curSlide.sectionId) {
+          enterJlptBreakScreen();
+          return;
+        }
         activeExam.currentSlideIdx += 1;
         renderCurrentExamSlide();
         window.scrollTo({ top: 0, behavior: 'auto' });
@@ -5739,9 +5989,9 @@
         const lvl = activeExam.level || 'N5';
         passThreshold = Number(appRules.jlptPassScores?.[lvl]) || 80;
       } else if (path === 'KOTOBA') passThreshold = Number(appRules.kotobaPassScore) || 180;
-      else if (path === 'KANJI') passThreshold = Number(appRules.kanjiPassScore) || 180;
-
-      const jlptMinSec = Number(appRules.jlptSectionMinScore) || 19;
+      const jlptMinSec = Number(
+        appRules.jlptSectionMinScoresByLevel?.[activeExam.level || 'N5'] ?? appRules.jlptSectionMinScore ?? 19
+      );
       const passed = isJlpt
         ? (totalScore >= passThreshold && sectionBreakdown.every(s => (Number(s.score) || 0) >= jlptMinSec))
         : (totalScore >= passThreshold);
@@ -5759,6 +6009,8 @@
         volume: activeExam.volume || 'Vol. 1',
         level: activeExam.level || '',
         packetCode: activeExam.packetCode || '',
+        jlptMode: activeExam.jlptMode || '',
+        jlptGroupCode: activeExam.jlptGroupCode || '',
         totalScore,
         totalPercent: rawPct,
         passThreshold,
@@ -5770,6 +6022,39 @@
         senseiComment: '',
         syncedToServer: false
       };
+
+      // Khusus JLPT Mode Cicil (PARTIAL) dengan Kode Induk: akumulasi antar sesi & tahan tampilan nilai sampai semua sesi selesai
+      if (path === 'JLPT' && record.jlptMode === 'PARTIAL' && record.jlptGroupCode) {
+        const pendingKey = `rakutest_jlpt_partial_${record.nis}_${record.jlptGroupCode}`;
+        let groupSessions = [];
+        try {
+          groupSessions = JSON.parse(localStorage.getItem(pendingKey) || '[]');
+          if (!Array.isArray(groupSessions)) groupSessions = [];
+        } catch (e) { groupSessions = []; }
+
+        sectionBreakdown.forEach(sb => {
+          const existIdx = groupSessions.findIndex(x => x.sectionId === sb.sectionId);
+          if (existIdx >= 0) groupSessions[existIdx] = sb;
+          else groupSessions.push(sb);
+        });
+        try { localStorage.setItem(pendingKey, JSON.stringify(groupSessions)); } catch (e) {}
+
+        const lvlKey = (record.level || 'N5').toUpperCase();
+        const requiredCount = (lvlKey === 'N2' || lvlKey === 'N1') ? 2 : 3;
+        if (groupSessions.length < requiredCount) {
+          try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE_EXAM); } catch (e) {}
+          activeExam = null;
+          switchMainView('viewLobby');
+          showAppToast(`Sesi selesai & terkunci (${groupSessions.length}/${requiredCount} sesi ${record.jlptGroupCode}). Nilai akan muncul setelah semua sesi selesai.`, 'SUCCESS');
+          return;
+        }
+        // Semua sesi Kode Induk selesai: gabungkan ke 1 hasil utuh 0–180
+        record.sectionBreakdown = groupSessions;
+        record.totalScore = Math.max(0, groupSessions.reduce((acc, s) => acc + (Number(s.score) || 0), 0) - penaltyPoints);
+        record.passed = record.totalScore >= passThreshold && groupSessions.every(s => (Number(s.score) || 0) >= jlptMinSec);
+        record.packetCode = record.jlptGroupCode;
+        try { localStorage.removeItem(pendingKey); } catch (e) {}
+      }
 
       examResults.push(record);
       try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE_EXAM); } catch (e) {}
@@ -6244,8 +6529,15 @@
 
       const aKey = getAnswerStorageKey(q);
       const selectedVal = activeExam.answers[aKey] || '';
+      const mondaiHeaderHtml = (q.path === 'JLPT' && (q.mondai || q.mondaiTitle))
+        ? `<div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center gap-2 text-xs">
+            ${q.mondai ? `<span class="px-2 py-0.5 rounded bg-indigo-700 text-white font-extrabold jp-font">${escapeHtml(q.mondai)}</span>` : ''}
+            ${q.mondaiTitle ? `<span class="font-bold text-indigo-950 jp-font">${renderRubyForDisplay(q.mondaiTitle)}</span>` : ''}
+          </div>`
+        : '';
       return `
         <div class="${isGrouped ? 'p-4 rounded-xl bg-slate-50 border border-slate-200' : ''} space-y-3">
+          ${mondaiHeaderHtml}
           ${isGrouped ? `<div><span class="px-2.5 py-0.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold">No. ${q._secNum}</span></div>` : ''}
           <div class="jp-font text-base sm:text-lg font-bold text-slate-900 leading-relaxed">${promptHtml}</div>
           ${imgHtml}
@@ -7060,15 +7352,33 @@
         return total > 0 ? total : 999999;
       };
 
+      const isRemedialRecord = (r) => {
+        const code = String(r?.packetCode || '').trim().toUpperCase();
+        const vol = String(r?.volume || '').trim().toUpperCase();
+        return code.startsWith('REMEDIAL-') || code.startsWith('REMIDIAL-') || vol.startsWith('REMIDIAL-');
+      };
+
       const rankByResultId = new Map();
-      filtered.slice().sort((a, b) => {
+      const regularResults = filtered.filter(r => !isRemedialRecord(r)).sort((a, b) => {
         const sDiff = (Number(b.totalScore) || 0) - (Number(a.totalScore) || 0);
         if (sDiff !== 0) return sDiff;
         const dDiff = parseResultDurSec(a.durationStr) - parseResultDurSec(b.durationStr);
         if (dDiff !== 0) return dDiff;
         return (Number(a.absenNo) || 999) - (Number(b.absenNo) || 999);
-      }).forEach((r, idx) => {
-        rankByResultId.set(String(r.id), idx + 1);
+      });
+      regularResults.forEach((r, idx) => {
+        rankByResultId.set(String(r.id), `#${idx + 1}`);
+      });
+
+      const remedialResults = filtered.filter(r => isRemedialRecord(r)).sort((a, b) => {
+        const sDiff = (Number(b.totalScore) || 0) - (Number(a.totalScore) || 0);
+        if (sDiff !== 0) return sDiff;
+        const dDiff = parseResultDurSec(a.durationStr) - parseResultDurSec(b.durationStr);
+        if (dDiff !== 0) return dDiff;
+        return (Number(a.absenNo) || 999) - (Number(b.absenNo) || 999);
+      });
+      remedialResults.forEach((r, idx) => {
+        rankByResultId.set(String(r.id), `#${regularResults.length + idx + 1}`);
       });
 
       // Hitung indikator selisih skor dibanding ujian sebelumnya (berdasarkan NIS & tanggal)
@@ -7143,8 +7453,12 @@
         const comboKey = `${nisKey}__${pktKey}`;
         const dupCount = attemptCountByNisPacket[comboKey] || 0;
         const isDuplicate = dupCount > 1;
+        const isRemedial = isRemedialRecord(r);
         const dupBadge = isDuplicate
           ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold">⚠️ Ganda (${dupCount}x)</span>`
+          : '';
+        const remBadge = isRemedial
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-300 text-[9px] font-extrabold">🔁 Remedial</span>`
           : '';
         const rankNo = rankByResultId.get(String(r.id)) || '-';
         const deltaVal = deltaByResultId.has(String(r.id)) ? deltaByResultId.get(String(r.id)) : null;
@@ -7157,14 +7471,14 @@
 
         rowsHtml.push(`
           <tr class="hover:bg-slate-50 ${isDuplicate ? 'bg-amber-50/40' : ''}">
-            <td class="py-2.5 px-2.5 text-center font-mono font-black text-indigo-900 whitespace-nowrap">#${rankNo}</td>
+            <td class="py-2.5 px-2.5 text-center font-mono font-black text-indigo-900 whitespace-nowrap">${rankNo}</td>
             <td class="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">
               <div class="font-bold text-slate-800">${escapeHtml(r.date || '-')}</div>
               <div class="text-slate-500">${escapeHtml(r.durationStr || '-')}</div>
             </td>
             <td class="py-2.5 px-2.5 text-center font-mono font-bold text-slate-700 whitespace-nowrap">${escapeHtml(r.absenNo || '-')}</td>
             <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(r.nis)}</td>
-            <td class="py-2.5 px-3 font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(r.studentName)}${dupBadge}</td>
+            <td class="py-2.5 px-3 font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(r.studentName)}${remBadge}${dupBadge}</td>
             <td class="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(r.className)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">
               <div class="font-bold text-indigo-900">${escapeHtml(r.path)}</div>
@@ -7476,109 +7790,142 @@
         `).join('');
       }
       document.getElementById('packetCodeLevelWrap')?.classList.toggle('hidden', path !== 'JLPT');
+      document.getElementById('packetCodeJlptModeWrap')?.classList.toggle('hidden', path !== 'JLPT');
+      if (path === 'JLPT') {
+        const lvl = document.getElementById('packetCodeLevelSelect')?.value || 'N5';
+        const sesSel = document.getElementById('packetCodeJlptSessionSelect');
+        if (sesSel) {
+          const prev = sesSel.value;
+          const secs = getJlptSectionsForLevel(lvl);
+          sesSel.innerHTML = secs.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`).join('');
+          if (secs.some(s => s.id === prev)) sesSel.value = prev;
+        }
+        togglePacketCodeJlptPartialFields();
+      }
+    }
+
+    function togglePacketCodeJlptPartialFields() {
+      const mode = document.getElementById('packetCodeJlptModeSelect')?.value || 'FULL';
+      const isPartial = mode === 'PARTIAL';
+      document.getElementById('packetCodeJlptBreakWrap')?.classList.toggle('hidden', isPartial);
+      document.getElementById('packetCodeJlptSessionWrap')?.classList.toggle('hidden', !isPartial);
+      document.getElementById('packetCodeJlptGroupWrap')?.classList.toggle('hidden', !isPartial);
     }
 
     function createExamPacketCode() {
-      const code = String(document.getElementById('packetCodeNameInput')?.value || '').trim().toUpperCase();
+      const rawCode = String(document.getElementById('packetCodeNameInput')?.value || '').trim().toUpperCase();
+      if (!rawCode) return showAppToast('Masukkan Kode Paket terlebih dahulu.', 'ERROR');
       const path = document.getElementById('packetCodePathSelect')?.value || 'JFT';
       const checkedVols = Array.from(document.querySelectorAll('.packet-vol-checkbox:checked')).map(cb => cb.value);
       const volumes = checkedVols.length > 0 ? checkedVols : ['Vol. 1'];
       const volume = volumes.join(' + ');
-      const maxQuestionsRaw = parseInt(document.getElementById('packetCodeMaxQuestionsInput')?.value || '0', 10);
-      const maxQuestions = !isNaN(maxQuestionsRaw) && maxQuestionsRaw > 0 ? maxQuestionsRaw : 0;
-      const openAt = (document.getElementById('packetCodeOpenAtInput')?.value || '').trim();
-      const closeAt = (document.getElementById('packetCodeCloseAtInput')?.value || '').trim();
+      const maxQuestions = Math.max(0, parseInt(document.getElementById('packetCodeMaxQuestionsInput')?.value || '0', 10) || 0);
+      const openAt = document.getElementById('packetCodeOpenAtInput')?.value || '';
+      const closeAt = document.getElementById('packetCodeCloseAtInput')?.value || '';
       const level = path === 'JLPT' ? (document.getElementById('packetCodeLevelSelect')?.value || 'N5') : '';
+      const jlptMode = path === 'JLPT' ? (document.getElementById('packetCodeJlptModeSelect')?.value || 'FULL') : '';
+      const jlptBreakMin = path === 'JLPT' ? Math.max(0, parseInt(document.getElementById('packetCodeJlptBreakMinInput')?.value || '5', 10) || 0) : 0;
+      const jlptSection = (path === 'JLPT' && jlptMode === 'PARTIAL') ? (document.getElementById('packetCodeJlptSessionSelect')?.value || 'jlpt_moji_goi') : '';
+      const jlptGroupCode = (path === 'JLPT' && jlptMode === 'PARTIAL') ? String(document.getElementById('packetCodeJlptGroupInput')?.value || '').trim().toUpperCase() : '';
+      const jlptCustomDurationMin = path === 'JLPT' ? Math.max(0, parseInt(document.getElementById('packetCodeJlptCustomDurationInput')?.value || '0', 10) || 0) : 0;
 
-      if (!code) return showAppToast('Masukkan Kode Paket Soal terlebih dahulu.', 'ERROR');
-      if (checkedVols.length === 0) return showAppToast('Pilih minimal 1 volume soal untuk digabungkan.', 'ERROR');
-      const idx = examPacketCodes.findIndex(p => String(p.code).toUpperCase() === code);
-      const entry = { code, path, volume, volumes, maxQuestions, openAt, closeAt, level, hidden: false };
-      if (idx >= 0) examPacketCodes[idx] = entry;
-      else examPacketCodes.push(entry);
+      const newPkt = {
+        code: rawCode,
+        path,
+        volume,
+        volumes,
+        maxQuestions,
+        openAt,
+        closeAt,
+        level,
+        jlptMode,
+        jlptBreakMin,
+        jlptSection,
+        jlptGroupCode,
+        jlptCustomDurationMin,
+        hidden: false
+      };
 
-      document.getElementById('packetCodeNameInput').value = '';
-      const maxQInp = document.getElementById('packetCodeMaxQuestionsInput');
-      if (maxQInp) maxQInp.value = '';
-      const openInp = document.getElementById('packetCodeOpenAtInput');
-      if (openInp) openInp.value = '';
-      const closeInp = document.getElementById('packetCodeCloseAtInput');
-      if (closeInp) closeInp.value = '';
+      const existIdx = examPacketCodes.findIndex(p => String(p.code).trim().toUpperCase() === rawCode);
+      if (existIdx >= 0) examPacketCodes[existIdx] = newPkt;
+      else examPacketCodes.push(newPkt);
+
+      const codeInp = document.getElementById('packetCodeNameInput');
+      if (codeInp) codeInp.value = '';
+      const durInp = document.getElementById('packetCodeJlptCustomDurationInput');
+      if (durInp) durInp.value = '';
+
       saveAllToLocalStorage();
       renderPacketCodesList();
       if (canSyncToServer()) pushPartialToServer(['packets']);
-      showAppToast(`Kode paket "${code}" (${volume}${maxQuestions > 0 ? `, maks. ${maxQuestions} soal` : ''}) berhasil disimpan.`, 'SUCCESS');
+      showAppToast(`Kode Paket "${rawCode}" berhasil disimpan!`, 'SUCCESS');
     }
 
-    function togglePacketHiddenState(code) {
-      const pkt = examPacketCodes.find(p => String(p.code) === String(code));
-      if (!pkt) return;
-      pkt.hidden = !pkt.hidden;
+    function togglePacketCodeHidden(code) {
+      const target = examPacketCodes.find(p => String(p.code).trim().toUpperCase() === String(code).trim().toUpperCase());
+      if (!target) return;
+      target.hidden = !target.hidden;
       saveAllToLocalStorage();
       renderPacketCodesList();
       if (canSyncToServer()) pushPartialToServer(['packets']);
     }
 
-    function deleteExamPacketCode(code) {
-      examPacketCodes = examPacketCodes.filter(p => String(p.code) !== String(code));
+    function deletePacketCodeByCode(code) {
+      examPacketCodes = examPacketCodes.filter(p => String(p.code).trim().toUpperCase() !== String(code).trim().toUpperCase());
       saveAllToLocalStorage();
       renderPacketCodesList();
       if (canSyncToServer()) pushPartialToServer(['packets']);
-    }
-
-    function togglePacketHiddenState(code) {
-      const pkt = examPacketCodes.find(p => String(p.code) === String(code));
-      if (!pkt) return;
-      pkt.hidden = !pkt.hidden;
-      saveAllToLocalStorage();
-      renderPacketCodesList();
-      if (canSyncToServer()) pushAllToServer(false);
-    }
-
-    function deleteExamPacketCode(code) {
-      examPacketCodes = examPacketCodes.filter(p => String(p.code) !== String(code));
-      saveAllToLocalStorage();
-      renderPacketCodesList();
-      if (canSyncToServer()) pushAllToServer(false);
+      showAppToast(`Kode Paket "${code}" dihapus.`, 'INFO');
     }
 
     function renderPacketCodesList() {
-      const path = document.getElementById('packetCodePathSelect')?.value || 'JFT';
-      const showHidden = document.getElementById('showHiddenPacketsCheckbox')?.checked !== false;
-      const filtered = examPacketCodes.filter(p => p.path === path && (showHidden || !p.hidden));
-      const cntBadge = document.getElementById('packetCodesFilteredCount');
-      if (cntBadge) cntBadge.textContent = filtered.length;
-
       const container = document.getElementById('packetCodesListContainer');
+      const countEl = document.getElementById('packetCodesFilteredCount');
+      const pathFilter = document.getElementById('packetCodePathSelect')?.value || 'ALL';
+      const showHidden = document.getElementById('showHiddenPacketsCheckbox')?.checked !== false;
+
+      const filtered = examPacketCodes.filter(p => {
+        if (!showHidden && p.hidden) return false;
+        if (pathFilter && pathFilter !== 'ALL' && p.path !== pathFilter) return false;
+        return true;
+      });
+      if (countEl) countEl.textContent = filtered.length;
       if (!container) return;
+
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-3">Belum ada kode paket untuk jalur ini.</div>`;
+        container.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-3">Belum ada kode paket pada jalur ini.</div>`;
         return;
       }
-      container.innerHTML = filtered.map(p => `
-        <div class="flex items-center justify-between gap-2 p-2 rounded-xl border ${p.hidden ? 'bg-slate-100 border-slate-200 opacity-70' : 'bg-indigo-50/60 border-indigo-200'} text-xs">
-          <div>
-            <span class="font-mono font-black text-indigo-950">${escapeHtml(p.code)}</span>
-            <span class="ml-1.5 text-[11px] text-slate-600">${escapeHtml(p.volume)} ${p.level ? `(${escapeHtml(p.level)})` : ''} ${Number(p.maxQuestions) > 0 ? `• Maks. ${escapeHtml(p.maxQuestions)} soal` : ''}</span>
+
+      container.innerHTML = filtered.map(p => {
+        const durBadge = (p.path === 'JLPT' && Number(p.jlptCustomDurationMin) > 0) ? ` • ${Number(p.jlptCustomDurationMin)} mnt` : '';
+        const jlptBadge = p.path === 'JLPT'
+          ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">${escapeHtml(p.level || 'N5')} • ${p.jlptMode === 'PARTIAL' ? `Cicil${p.jlptGroupCode ? ` (${escapeHtml(p.jlptGroupCode)})` : ''}` : 'Full'}${durBadge}</span>`
+          : '';
+        return `
+          <div class="p-2 rounded-xl border ${p.hidden ? 'bg-slate-100 border-slate-200 opacity-70' : 'bg-indigo-50/40 border-indigo-200'} flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono font-extrabold text-indigo-950">${escapeHtml(p.code)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">${escapeHtml(p.volume || 'Vol. 1')}</span>
+                ${jlptBadge}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="togglePacketCodeHidden('${escapeHtml(p.code)}')" title="${p.hidden ? 'Tampilkan' : 'Sembunyikan'}" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] cursor-pointer">${p.hidden ? '👁️' : '🙈'}</button>
+              <button type="button" onclick="deletePacketCodeByCode('${escapeHtml(p.code)}')" title="Hapus Kode Paket" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[11px] cursor-pointer">🗑️</button>
+            </div>
           </div>
-          <div class="flex items-center gap-1">
-            <button type="button" onclick="togglePacketHiddenState('${escapeHtml(p.code)}')" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold cursor-pointer">
-              ${p.hidden ? '👁️ Unhide' : '🙈 Hide'}
-            </button>
-            <button type="button" onclick="deleteExamPacketCode('${escapeHtml(p.code)}')" class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">✕</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function syncCsvTargetVolumeOptions() {
-      const pathVal = document.getElementById('csvTargetPathSelect')?.value || 'AUTO';
-      const targetPath = pathVal === 'AUTO' ? 'JFT' : pathVal;
-      const vols = getVolumesForPath(targetPath);
-      const sel = document.getElementById('csvTargetVolumeSelect');
-      if (sel) {
-        sel.innerHTML = `<option value="AUTO">Sesuai Kolom CSV</option>` + vols.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-      }
+      const pathSel = document.getElementById('csvTargetPathSelect')?.value || 'AUTO';
+      const volSel = document.getElementById('csvTargetVolumeSelect');
+      if (!volSel) return;
+      const vols = pathSel !== 'AUTO' ? getVolumesForPath(pathSel) : ['Vol. 1'];
+      volSel.innerHTML = `<option value="AUTO">Sesuai Kolom CSV</option>` + vols.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
     }
 
     function downloadSampleCsvTemplate() {
@@ -7705,28 +8052,41 @@
           importedCount++;
         }
 
-        event.target.value = '';
         saveAllToLocalStorage();
         renderPathVolumesList();
+        syncPacketCodeFormDropdowns();
         onFilterBankPathChange();
         if (canSyncToServer()) pushPartialToServer(['questions', 'volumes']);
-        showAppToast(`Berhasil mengimpor ${importedCount} soal dari CSV!`, 'SUCCESS');
+        event.target.value = '';
+        showAppToast(`Berhasil mengimpor ${importedCount} butir soal dari CSV.`, 'SUCCESS');
       };
       reader.readAsText(file);
     }
 
-    function handleFormPathChange() {
+    function syncFormSectionSelect() {
       const path = document.getElementById('qFormPath')?.value || 'JFT';
       const secSel = document.getElementById('qFormSection');
-      if (secSel) {
-        if (path === 'KANJI') {
-          secSel.innerHTML = `<option value="kanji_yomi_imi">Kartu Kanji (Baca & Arti)</option>`;
-        } else {
-          const secs = PATH_SECTIONS[path] || [];
-          secSel.innerHTML = secs.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`).join('');
-        }
+      if (!secSel) return;
+      const prev = secSel.value;
+      if (path === 'KANJI') {
+        secSel.innerHTML = `<option value="kanji_yomi_imi">Kartu Kanji (Baca & Arti)</option>`;
+      } else if (path === 'JLPT') {
+        const lvl = document.getElementById('qFormLevel')?.value || 'N5';
+        const secs = getJlptSectionsForLevel(lvl);
+        secSel.innerHTML = secs.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`).join('');
+        if (secs.some(s => s.id === prev)) secSel.value = prev;
+      } else {
+        const secs = PATH_SECTIONS[path] || [];
+        secSel.innerHTML = secs.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`).join('');
+        if (secs.some(s => s.id === prev)) secSel.value = prev;
       }
+    }
+
+    function handleFormPathChange() {
+      const path = document.getElementById('qFormPath')?.value || 'JFT';
+      syncFormSectionSelect();
       document.getElementById('qFormLevelWrap')?.classList.toggle('hidden', path !== 'JLPT');
+      document.getElementById('qFormJlptMondaiWrap')?.classList.toggle('hidden', path !== 'JLPT');
       document.getElementById('qFormKanjiDualWrap')?.classList.toggle('hidden', path !== 'KANJI');
       document.getElementById('qFormStandardOptionsWrap')?.classList.toggle('hidden', path === 'KANJI');
       document.getElementById('qFormCorrectWrap')?.classList.toggle('hidden', path === 'KANJI');
@@ -7919,6 +8279,10 @@
       document.getElementById('editQuestionIdInput').value = '';
       document.getElementById('questionFormTitle').textContent = '✍️ Tambah / Edit Butir Soal';
       document.getElementById('qFormPairId').value = '';
+      const mEl = document.getElementById('qFormMondai');
+      const mtEl = document.getElementById('qFormMondaiTitle');
+      if (mEl) mEl.value = '';
+      if (mtEl) mtEl.value = '';
       document.getElementById('qFormAudioUrl').value = '';
       document.getElementById('qFormImageUrl').value = '';
       document.getElementById('qFormAudioTts').value = '';
@@ -7946,6 +8310,8 @@
       const volume = document.getElementById('qFormVolume')?.value || 'Vol. 1';
       const level = path === 'JLPT' ? (document.getElementById('qFormLevel')?.value || 'N5') : '';
       const pairId = sanitizePairIdValue(document.getElementById('qFormPairId')?.value || '');
+      const mondai = path === 'JLPT' ? (document.getElementById('qFormMondai')?.value || '').trim() : '';
+      const mondaiTitle = path === 'JLPT' ? normalizeFuriganaMarkup(document.getElementById('qFormMondaiTitle')?.value || '') : '';
       const audioUrl = (document.getElementById('qFormAudioUrl')?.value || '').trim();
       const imageUrl = (document.getElementById('qFormImageUrl')?.value || '').trim();
       const audioTts = (document.getElementById('qFormAudioTts')?.value || '').trim();
@@ -8004,6 +8370,8 @@
           promptFuriganaEnabled: isQuestionPromptFuriganaEnabled,
           options: opts,
           correct,
+          mondai,
+          mondaiTitle,
           audioUrl,
           imageUrl,
           audioTts,
@@ -8034,11 +8402,16 @@
       document.getElementById('editQuestionIdInput').value = q.id;
       document.getElementById('questionFormTitle').textContent = '✏️ Edit Butir Soal';
       document.getElementById('qFormPath').value = q.path || 'JFT';
+      if (q.level) document.getElementById('qFormLevel').value = q.level;
       handleFormPathChange();
       document.getElementById('qFormSection').value = normalizeSectionId(q.section);
       document.getElementById('qFormVolume').value = q.volume || 'Vol. 1';
       if (q.level) document.getElementById('qFormLevel').value = q.level;
       document.getElementById('qFormPairId').value = q.pairId || '';
+      const mEl = document.getElementById('qFormMondai');
+      const mtEl = document.getElementById('qFormMondaiTitle');
+      if (mEl) mEl.value = q.mondai || '';
+      if (mtEl) mtEl.value = q.mondaiTitle || '';
       document.getElementById('qFormAudioUrl').value = q.audioUrl || '';
       document.getElementById('qFormImageUrl').value = q.imageUrl || '';
       document.getElementById('qFormAudioTts').value = q.audioTts || '';
@@ -8204,6 +8577,7 @@
       const src = clsRule ? {
         ...appRules,
         ...clsRule,
+        jlptDurationsByLevel: { ...appRules.jlptDurationsByLevel, ...(clsRule.jlptDurationsByLevel || {}) },
         jlptPassScores: { ...appRules.jlptPassScores, ...(clsRule.jlptPassScores || {}) },
         furiganaByPath: { ...appRules.furiganaByPath, ...(clsRule.furiganaByPath || {}) },
         oneWayNavByPath: { ...appRules.oneWayNavByPath, ...(clsRule.oneWayNavByPath || {}) },
@@ -8241,14 +8615,24 @@
       setChk('ruleShuffleQuestionsDaily', src.shuffleQuestionsByPath?.DAILY);
       setChk('ruleShuffleDaily', src.shuffleOptionsByPath?.DAILY);
 
-      setVal('ruleJlptDurationMin', src.jlptDurationMin || 105);
+      setVal('ruleJlptDurN5', src.jlptDurationsByLevel?.N5 || 90);
+      setVal('ruleJlptDurN4', src.jlptDurationsByLevel?.N4 || 115);
+      setVal('ruleJlptDurN3', src.jlptDurationsByLevel?.N3 || 140);
+      setVal('ruleJlptDurN2', src.jlptDurationsByLevel?.N2 || 155);
+      setVal('ruleJlptDurN1', src.jlptDurationsByLevel?.N1 || 170);
       setVal('ruleJlptSectionMinScore', src.jlptSectionMinScore || 19);
-      setVal('ruleJlptPassN5', src.jlptPassScores?.N5 || 80);
-      setVal('ruleJlptPassN4', src.jlptPassScores?.N4 || 90);
-      setVal('ruleJlptPassN3', src.jlptPassScores?.N3 || 95);
-      setVal('ruleJlptPassN2', src.jlptPassScores?.N2 || 90);
-      setVal('ruleJlptPassN1', src.jlptPassScores?.N1 || 100);
-      setVal('ruleFuriganaJlpt', src.furiganaByPath?.JLPT || 'OFF');
+      const secMinByLvl = src.jlptSectionMinScoresByLevel || {};
+      setVal('ruleJlptSecMinN5', secMinByLvl.N5 ?? src.jlptSectionMinScore ?? 19);
+      setVal('ruleJlptSecMinN4', secMinByLvl.N4 ?? src.jlptSectionMinScore ?? 19);
+      setVal('ruleJlptSecMinN3', secMinByLvl.N3 ?? src.jlptSectionMinScore ?? 19);
+      setVal('ruleJlptSecMinN2', secMinByLvl.N2 ?? src.jlptSectionMinScore ?? 19);
+      setVal('ruleJlptSecMinN1', secMinByLvl.N1 ?? src.jlptSectionMinScore ?? 19);
+      const passByLvl = src.jlptPassScores || DEFAULT_RULES.jlptPassScores;
+      setVal('ruleJlptPassN5', passByLvl.N5 ?? 80);
+      setVal('ruleJlptPassN4', passByLvl.N4 ?? 90);
+      setVal('ruleJlptPassN3', passByLvl.N3 ?? 95);
+      setVal('ruleJlptPassN2', passByLvl.N2 ?? 90);
+      setVal('ruleJlptPassN1', passByLvl.N1 ?? 100);
       setChk('ruleOneWayJlpt', src.oneWayNavByPath?.JLPT);
       setChk('ruleShuffleQuestionsJlpt', src.shuffleQuestionsByPath?.JLPT);
       setChk('ruleShuffleJlpt', src.shuffleOptionsByPath?.JLPT);
@@ -8451,8 +8835,22 @@
         jftPassScore: Number(document.getElementById('ruleJftPassScore')?.value) || 200,
         dailyDurationMin: Number(document.getElementById('ruleDailyDuration')?.value) || 30,
         dailyPassScore: Number(document.getElementById('ruleDailyPassScore')?.value) || 175,
-        jlptDurationMin: Number(document.getElementById('ruleJlptDurationMin')?.value) || 105,
-        jlptSectionMinScore: Number(document.getElementById('ruleJlptSectionMinScore')?.value) || 19,
+        jlptDurationMin: Number(document.getElementById('ruleJlptDurN5')?.value) || 90,
+        jlptDurationsByLevel: {
+          N5: Number(document.getElementById('ruleJlptDurN5')?.value) || 90,
+          N4: Number(document.getElementById('ruleJlptDurN4')?.value) || 115,
+          N3: Number(document.getElementById('ruleJlptDurN3')?.value) || 140,
+          N2: Number(document.getElementById('ruleJlptDurN2')?.value) || 155,
+          N1: Number(document.getElementById('ruleJlptDurN1')?.value) || 170
+        },
+        jlptSectionMinScore: Number(document.getElementById('ruleJlptSecMinN5')?.value) || 19,
+        jlptSectionMinScoresByLevel: {
+          N5: Number(document.getElementById('ruleJlptSecMinN5')?.value) || 19,
+          N4: Number(document.getElementById('ruleJlptSecMinN4')?.value) || 19,
+          N3: Number(document.getElementById('ruleJlptSecMinN3')?.value) || 19,
+          N2: Number(document.getElementById('ruleJlptSecMinN2')?.value) || 19,
+          N1: Number(document.getElementById('ruleJlptSecMinN1')?.value) || 19
+        },
         jlptPassScores: {
           N5: Number(document.getElementById('ruleJlptPassN5')?.value) || 80,
           N4: Number(document.getElementById('ruleJlptPassN4')?.value) || 90,
@@ -9095,8 +9493,7 @@
       pendingCommentResultId = rec.id;
       document.getElementById('commentModalStudentName').textContent = `${rec.studentName} (${rec.nis})`;
       document.getElementById('commentModalExamInfo').textContent = `${getPathDisplayName(rec.path)} • ${rec.packetCode || rec.volume || '-'} • Skor: ${rec.totalScore}`;
-      const existingComment = (rec.senseiComment || '').trim();
-      document.getElementById('senseiCommentTextarea').value = existingComment || buildAutoSenseiCommentText(rec);
+      document.getElementById('senseiCommentTextarea').value = (rec.senseiComment || '').trim();
       const modal = document.getElementById('senseiCommentModal');
       modal?.classList.remove('hidden');
       modal?.classList.add('flex');
@@ -9112,21 +9509,46 @@
     function buildAutoSenseiCommentText(rec) {
       if (!rec) return '';
       const breakdown = Array.isArray(rec.sectionBreakdown) ? rec.sectionBreakdown : [];
+      const cleanSecName = (sb) => String(sb.label || sb.sectionId || '').replace(/^\d+\.\s*/, '').trim();
       const sortedSecs = breakdown.slice().sort((a, b) => (Number(a.percent) || 0) - (Number(b.percent) || 0));
       const weakest = sortedSecs[0];
       const strongest = sortedSecs[sortedSecs.length - 1];
       const parts = [];
+
       if (rec.passed) {
         parts.push(`Kerja bagus, ${rec.studentName || 'peserta'}! Kamu telah LULUS dengan skor ${rec.totalScore}.`);
       } else {
         parts.push(`Tetap semangat, ${rec.studentName || 'peserta'}! Skor saat ini ${rec.totalScore} (batas lulus ${rec.passThreshold || 200}).`);
       }
-      if (strongest && Number(strongest.percent) >= 80) {
-        parts.push(`Penguasaan terbaik ada di sesi ${String(strongest.label || strongest.sectionId).replace(/^\d+\.\s*/, '')} (${strongest.percent}%).`);
+
+      if (sortedSecs.length === 1 && weakest) {
+        const wPct = Number(weakest.percent) || 0;
+        const wName = cleanSecName(weakest);
+        if (wPct >= 80 && rec.passed) {
+          parts.push(`Kelebihan: Penguasaan sesi ${wName} sudah sangat baik (${wPct}%). Tidak ada kelemahan berarti, pertahankan hasil ini!`);
+        } else {
+          parts.push(`Kelemahan / Area Peningkatan: Perlu latihan tambahan pada sesi ${wName} (${wPct}%) agar dapat mencapai batas lulus.`);
+        }
+      } else {
+        if (strongest && (Number(strongest.percent) || 0) >= 60) {
+          const sPct = Number(strongest.percent) || 0;
+          const sName = cleanSecName(strongest);
+          parts.push(`Kelebihan: Penguasaan terbaik ada di sesi ${sName} (${sPct}%).`);
+        }
+
+        if (weakest) {
+          const wPct = Number(weakest.percent) || 0;
+          const wName = cleanSecName(weakest);
+          if (wPct >= 100) {
+            parts.push(`Kelemahan: Tidak ada sesi yang lemah—seluruh sesi sudah dikuasai dengan sempurna (100%)!`);
+          } else if (wPct >= 80) {
+            parts.push(`Kelemahan / Area Peningkatan: Sesi ${wName} (${wPct}%) paling rendah dibanding sesi lain, pertahankan dan sempurnakan agar mencapai 100%.`);
+          } else {
+            parts.push(`Kelemahan: Perlu latihan tambahan pada sesi ${wName} (${wPct}%) agar hasil berikutnya lebih optimal.`);
+          }
+        }
       }
-      if (weakest && Number(weakest.percent) < 80) {
-        parts.push(`Fokuskan latihan tambahan pada sesi ${String(weakest.label || weakest.sectionId).replace(/^\d+\.\s*/, '')} (${weakest.percent}%) agar hasil berikutnya lebih optimal.`);
-      }
+
       if (Number(rec.violations) > 0) {
         parts.push(`Mohon jaga fokus selama ujian (tercatat ${rec.violations}x pelanggaran pindah tab).`);
       }
@@ -9169,6 +9591,23 @@
       renderSenseiRecapAndCharts();
       if (canSyncToServer()) pushPartialToServer(['results']);
       showAppToast(`${count} komentar evaluasi berhasil diisi otomatis!`, 'SUCCESS');
+    }
+
+    function clearAllSenseiComments() {
+      let count = 0;
+      examResults.forEach(r => {
+        if (r.senseiComment && String(r.senseiComment).trim()) {
+          r.senseiComment = '';
+          count++;
+        }
+      });
+      if (count === 0) {
+        return showAppToast('Tidak ada komentar evaluasi untuk dihapus.', 'INFO');
+      }
+      saveAllToLocalStorage();
+      renderSenseiRecapAndCharts();
+      if (canSyncToServer()) pushPartialToServer(['results']);
+      showAppToast(`${count} komentar evaluasi berhasil dihapus!`, 'SUCCESS');
     }
 
     let pendingRemedialQuestions = [];
