@@ -3704,7 +3704,7 @@
         ]);
 
         let changed = false;
-        if (Array.isArray(idbQuestions) && idbQuestions.length > 0 && questionBank.length <= 20) {
+        if (Array.isArray(idbQuestions) && idbQuestions.length > questionBank.length) {
           questionBank = idbQuestions.map(normalizeQuestionRecordFurigana);
           changed = true;
         }
@@ -10642,7 +10642,14 @@
     function applyPulledServerPayload(data, showFeedback) {
       if (!data || typeof data !== 'object') return;
       if (Array.isArray(data.questions) && data.questions.length > 0) {
-        questionBank = data.questions.map(normalizeQuestionRecordFurigana);
+        const mergedQMap = new Map();
+        questionBank.forEach(q => {
+          if (q && q.id) mergedQMap.set(String(q.id), normalizeQuestionRecordFurigana(q));
+        });
+        data.questions.forEach(q => {
+          if (q && q.id) mergedQMap.set(String(q.id), normalizeQuestionRecordFurigana(q));
+        });
+        questionBank = Array.from(mergedQMap.values());
       }
       if (Array.isArray(data.students) && data.students.length > 0) {
         studentList = data.students.filter(s => !deletedStudentNisList.includes(String(s.nis)));
