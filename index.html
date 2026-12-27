@@ -3052,7 +3052,8 @@
 
     function handleDriveImageError(imgEl, originalUrl) {
       if (!imgEl) return;
-      const driveId = extractGoogleDriveFileId(originalUrl);
+      const srcOrig = String(imgEl.dataset.originalUrl || originalUrl || '').trim();
+      const driveId = extractGoogleDriveFileId(srcOrig);
       const step = parseInt(imgEl.dataset.fallbackStep || '0', 10);
       if (driveId) {
         if (step === 0) {
@@ -3062,581 +3063,20 @@
         }
         if (step === 1) {
           imgEl.dataset.fallbackStep = '2';
+          imgEl.src = `https://drive.usercontent.google.com/download?id=${driveId}&export=view`;
+          return;
+        }
+        if (step === 2) {
+          imgEl.dataset.fallbackStep = '3';
           imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
           return;
         }
       }
       imgEl.onerror = null;
       imgEl.classList.add('hidden');
-    }
-
-    let currentPreviewChartDataUrl = '';
-    let currentPreviewChartReportHtml = '';
-    let currentPreviewChartFilePrefix = 'Grafik_RakuTest';
-    let currentPreviewChartModalZoom = 1;
-
-    function buildClassChartEvaluationExtrasHtml(isLobby = false) {
-      let selectedClass = 'ALL';
-      let selectedPath = 'ALL';
-      let selectedPacket = 'ALL';
-      let dateFrom = '';
-      let dateTo = '';
-      let filtered = [];
-      let roster = [];
-
-      if (isLobby && activeStudent) {
-        selectedClass = normalizeClassName(activeStudent.className) || 'Kelas A';
-        selectedPath = document.getElementById('lobbyFilterPathSelect')?.value || 'ALL';
-        dateFrom = document.getElementById('lobbyFilterDateFrom')?.value || '';
-        dateTo = document.getElementById('lobbyFilterDateTo')?.value || '';
-        filtered = examResults.filter(r => {
-          if (normalizeClassName(r.className) !== selectedClass) return false;
-          if (selectedPath !== 'ALL' && r.path !== selectedPath) return false;
-          const dStr = String(r.date || '').slice(0, 10);
-          if (dateFrom && dStr < dateFrom) return false;
-          if (dateTo && dStr > dateTo) return false;
-          return true;
-        });
-        roster = studentList.filter(s => normalizeClassName(s.className) === selectedClass);
-      } else {
-        selectedClass = document.getElementById('recapFilterClass')?.value || 'ALL';
-        selectedPath = document.getElementById('recapFilterPath')?.value || 'ALL';
-        selectedPacket = document.getElementById('recapFilterPacket')?.value || 'ALL';
-        dateFrom = document.getElementById('recapFilterDateFrom')?.value || '';
-        dateTo = document.getElementById('recapFilterDateTo')?.value || '';
-        filtered = examResults.filter(r => {
-          const dStr = String(r.date || '').slice(0, 10);
-          if (dateFrom && dStr < dateFrom) return false;
-          if (dateTo && dStr > dateTo) return false;
-          if (selectedClass !== 'ALL' && normalizeClassName(r.className) !== selectedClass) return false;
-          if (selectedPath !== 'ALL' && r.path !== selectedPath) return false;
-          if (selectedPacket !== 'ALL' && String(r.packetCode || '') !== selectedPacket) return false;
-          return true;
-        });
-        roster = selectedClass === 'ALL'
-          ? studentList.slice()
-          : studentList.filter(s => normalizeClassName(s.className) === selectedClass);
-      }
-
-      const targets = getClassEvaluationTargets(selectedClass !== 'ALL' ? selectedClass : '');
-      const targetScore = Number(targets.targetScore) || 200;
-      const classLabel = selectedClass === 'ALL' ? 'Semua Kelas' : selectedClass;
-      const pathLabel = selectedPath === 'ALL' ? 'Semua Jalur Ujian' : getPathDisplayName(selectedPath);
-      const packetLabel = selectedPacket !== 'ALL' ? ` • Paket: ${selectedPacket}` : '';
-      const periodLabel = (dateFrom || dateTo) ? `${dateFrom || 'Awal'} s.d. ${dateTo || 'Sekarang'}` : 'Semua Tanggal';
-      const printDate = new Date().toISOString().slice(0, 10);
-
-      const avgScore = filtered.length > 0
-        ? Math.round(filtered.reduce((a, r) => a + (Number(r.totalScore) || 0), 0) / filtered.length)
-        : 0;
-      const passedExams = filtered.filter(r => r.passed).length;
-      const passRate = filtered.length > 0 ? Math.round((passedExams / filtered.length) * 100) : 0;
-      const scores = filtered.map(r => Number(r.totalScore) || 0);
-      const bestScore = scores.length > 0 ? Math.max(...scores) : 0;
-      const lowScore = scores.length > 0 ? Math.min(...scores) : 0;
-
-      // Hitung per siswa untuk KPI, warna batang, 3 siswa terlemah & saran perbaikan
-      const byNis = new Map();
-      filtered.forEach(r => {
-        const k = String(r.nis || '').trim();
-        if (!byNis.has(k)) byNis.set(k, []);
-        byNis.get(k).push(r);
-      });
-
-      const stuStats = roster.map(st => {
-        const list = (byNis.get(String(st.nis || '').trim()) || []).slice()
-          .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-        const hasExam = list.length > 0;
-        const stAvg = hasExam ? Math.round(list.reduce((a, r) => a + (Number(r.totalScore) || 0), 0) / list.length) : 0;
-        const stPassed = list.filter(r => r.passed).length;
-        const stPassRate = hasExam ? Math.round((stPassed / list.length) * 100) : 0;
-        const trend = list.length >= 2 ? (Number(list[list.length - 1].totalScore) || 0) - (Number(list[0].totalScore) || 0) : 0;
-
-        // Cari sesi terlemah siswa ini
-        const secMap = {};
-        list.forEach(r => (r.sectionBreakdown || []).forEach(sb => {
-          const nm = String(sb.label || sb.sectionId || '').replace(/^\d+\.\s*/, '').split('(')[0].trim();
-          if (!secMap[nm]) secMap[nm] = { nm, sum: 0, cnt: 0 };
-          secMap[nm].sum += Number(sb.percent) || 0;
-          secMap[nm].cnt += 1;
-        }));
-        const weakestSec = Object.values(secMap)
-          .map(x => ({ nm: x.nm, avg: Math.round(x.sum / x.cnt) }))
-          .sort((a, b) => a.avg - b.avg)[0] || null;
-
-        const minPassRule = Number(appRules.attentionMinPassRate ?? 70);
-        const checkAvg = appRules.attentionCheckAvgScore !== false;
-        const strictAnyFail = Boolean(appRules.attentionStrictAnyFail);
-        const needAttention = hasExam && (
-          (strictAnyFail && stPassed < list.length) ||
-          (stPassRate < minPassRule) ||
-          (checkAvg && stAvg < targetScore)
-        );
-
-        return { name: st.name || 'Siswa', nis: st.nis, count: list.length, avg: stAvg, trend, hasExam, needAttention, weakestSec };
-      });
-
-      const testedCount = stuStats.filter(s => s.hasExam).length;
-      const needAttList = stuStats.filter(s => s.needAttention).sort((a, b) => a.avg - b.avg);
-      const redZoneCount = stuStats.filter(s => s.hasExam && s.avg < 175).length;
-      const totalViolations = filtered.reduce((a, r) => a + (Number(r.violations) || 0), 0);
-
-      // Cari sesi terlemah tingkat kelas
-      const clsSecTotals = {};
-      filtered.forEach(r => (r.sectionBreakdown || []).forEach(sb => {
-        const nm = String(sb.label || sb.sectionId || '').replace(/^\d+\.\s*/, '').trim();
-        if (!clsSecTotals[nm]) clsSecTotals[nm] = { nm, sum: 0, cnt: 0 };
-        clsSecTotals[nm].sum += Number(sb.percent) || 0;
-        clsSecTotals[nm].cnt += 1;
-      }));
-      const weakClassSecs = Object.values(clsSecTotals)
-        .map(x => ({ nm: x.nm, avg: Math.round(x.sum / x.cnt) }))
-        .sort((a, b) => a.avg - b.avg);
-
-      // Poin 7: Saran Perbaikan Otomatis
-      const actionSuggestions = [];
-      if (weakClassSecs.length > 0 && weakClassSecs[0].avg < 80) {
-        actionSuggestions.push(`<strong>Fokus Materi Kelas:</strong> Rata-rata sesi <em>${escapeHtml(weakClassSecs[0].nm)}</em> masih <strong>${weakClassSecs[0].avg}%</strong> (&lt; 80%). Disarankan sesi penguatan / <em>drill</em> khusus di kelas sebelum ujian berikutnya.`);
-      } else if (weakClassSecs.length > 0) {
-        actionSuggestions.push(`<strong>Pertahankan Penguasaan:</strong> Seluruh sesi sudah &ge; 80% (terendah: <em>${escapeHtml(weakClassSecs[0].nm)}</em> ${weakClassSecs[0].avg}%). Lanjutkan dengan variasi soal latihan tingkat lanjut.`);
-      }
-      if (redZoneCount > 0 || needAttList.some(s => s.trend < -10)) {
-        actionSuggestions.push(`<strong>Intervensi Individu:</strong> Rekomendasikan kelas tambahan / paket <strong>Remidial</strong> untuk <strong>${redZoneCount} siswa di zona merah (&lt; 175)</strong> atau yang mengalami tren penurunan skor.`);
-      }
-      const missingCount = stuStats.length - testedCount;
-      if (missingCount > 0) {
-        actionSuggestions.push(`<strong>Konsistensi Kehadiran Ujian:</strong> Terdapat <strong>${missingCount} siswa belum memiliki data ujian</strong> pada periode ini — jadwalkan ujian susulan.`);
-      }
-      if (totalViolations > 0) {
-        actionSuggestions.push(`<strong>Kedisiplinan Ujian:</strong> Tercatat <strong>${totalViolations}x pelanggaran pindah tab</strong>. Perlu pengingat fokus dan pengawasan saat tes berlangsung.`);
-      }
-      if (actionSuggestions.length === 0) {
-        actionSuggestions.push('Performa kelas sangat baik dan tertib. Pertahankan konsistensi latihan rutin.');
-      }
-
-      // Poin 1: Header Konteks
-      const headerHtml = `
-        <div class="pdf-keep-together" style="border-bottom:3px solid #3730a3; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px;">
-          <div>
-            <div style="font-size:17px; font-weight:900; color:#0f172a;">📊 Laporan Evaluasi Grafik Kelas — Raku Test CBT</div>
-            <div style="font-size:11px; color:#475569; font-weight:600; margin-top:2px;">
-              Kelas: <strong style="color:#0f172a;">${escapeHtml(classLabel)}</strong> &bull;
-              Jalur: <strong style="color:#3730a3;">${escapeHtml(pathLabel)}${escapeHtml(packetLabel)}</strong> &bull;
-              Periode: <strong style="color:#047857;">${escapeHtml(periodLabel)}</strong>
-            </div>
-          </div>
-          <div style="text-align:right; font-size:10px; color:#64748b; white-space:nowrap;">
-            <div>Dicetak: <strong>${printDate}</strong></div>
-            <div style="color:#3730a3; font-weight:800;">RAKU TEST CBT</div>
-          </div>
-        </div>
-      `;
-
-      // Poin 2: 4 Kartu KPI
-      const kpiHtml = `
-        <div class="pdf-keep-together" style="display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin-bottom:10px;">
-          <div style="padding:8px 10px; background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px; text-align:center;">
-            <div style="font-size:9.5px; font-weight:700; color:#4338ca;">Rata-Rata Kelas</div>
-            <div style="font-size:16px; font-weight:900; color:#1e1b4b;">${avgScore} <span style="font-size:11px; font-weight:700; color:#64748b;">/ ${targetScore}</span></div>
-          </div>
-          <div style="padding:8px 10px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; text-align:center;">
-            <div style="font-size:9.5px; font-weight:700; color:#047857;">Tingkat Kelulusan</div>
-            <div style="font-size:16px; font-weight:900; color:#065f46;">${passRate}% <span style="font-size:9.5px; font-weight:700; color:#047857;">(${passedExams}/${filtered.length})</span></div>
-          </div>
-          <div style="padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; text-align:center;">
-            <div style="font-size:9.5px; font-weight:700; color:#475569;">Tertinggi / Terendah</div>
-            <div style="font-size:16px; font-weight:900; color:#0f172a;">${scores.length ? `${bestScore} / ${lowScore}` : '-'}</div>
-          </div>
-          <div style="padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; text-align:center;">
-            <div style="font-size:9.5px; font-weight:700; color:#b91c1c;">Perlu Pendampingan</div>
-            <div style="font-size:16px; font-weight:900; color:#991b1b;">${needAttList.length} <span style="font-size:10px; font-weight:700;">siswa</span></div>
-          </div>
-        </div>
-      `;
-
-      // Poin 6 & 7: Kotak Saran Perbaikan Otomatis + Footer Tindak Lanjut & Tanda Tangan
-      const top3Need = needAttList.slice(0, 3);
-      const footerHtml = `
-        <div class="pdf-keep-together" style="margin-top:12px; display:grid; grid-template-columns:1fr; gap:8px;">
-          <div style="padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
-            <div style="font-size:11.5px; font-weight:800; color:#92400e; margin-bottom:4px;">🤝 Saran Perbaikan &amp; Kerja Sama Kelas (Untuk Siswa)</div>
-            <ul style="margin:0; padding-left:16px; font-size:10.5px; color:#78350f; line-height:1.5;">
-              ${actionSuggestions.map(s => `<li style="margin-bottom:2px;">${s}</li>`).join('')}
-            </ul>
-          </div>
-          <div style="padding:10px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; display:flex; justify-content:space-between; gap:16px; align-items:flex-end;">
-            <div style="flex:1;">
-              <div style="font-size:11px; font-weight:800; color:#0f172a; margin-bottom:4px;">📝 Catatan Tindak Lanjut (3 Siswa Prioritas Pendampingan)</div>
-              ${top3Need.length > 0 ? `
-                <ol style="margin:0; padding-left:16px; font-size:10.5px; color:#334155; line-height:1.5;">
-                  ${top3Need.map(s => `<li><strong>${escapeHtml(s.name)}</strong> (Rata-rata: ${s.avg})${s.weakestSec ? ` &mdash; fokus: <em>${escapeHtml(s.weakestSec.nm)}</em> (${s.weakestSec.avg}%)` : ''}</li>`).join('')}
-                </ol>
-              ` : `<div style="font-size:10.5px; color:#047857; font-weight:700;">Seluruh siswa berada di atas kriteria pendampingan pada periode ini.</div>`}
-            </div>
-          </div>
-        </div>
-      `;
-
-      return { headerHtml, kpiHtml, footerHtml };
-    }
-
-    async function exportChartAsImageOrPdf(cardId, filePrefix = 'Grafik_RakuTest', defaultFormat = 'PDF') {
-      const card = document.getElementById(cardId);
-      if (!card) return showAppToast('Elemen grafik tidak ditemukan.', 'ERROR');
-
-      currentPreviewChartFilePrefix = filePrefix;
-      currentPreviewChartModalZoom = 1;
-
-      const clone = card.cloneNode(true);
-      clone.classList.remove('fixed', 'inset-0', 'z-[75]', 'w-screen', 'h-screen', 'overflow-auto', 'rounded-none', 'p-6', 'shadow-2xl');
-      clone.querySelectorAll('button, select, input, .no-print').forEach(el => el.remove());
-      clone.querySelectorAll('.overflow-y-auto, .max-h-60, .max-h-72, .max-h-\\[340px\\], .max-h-\\[360px\\]').forEach(el => {
-        el.style.maxHeight = 'none';
-        el.style.overflow = 'visible';
-      });
-
-      // Terapkan 7 poin evaluasi khusus untuk unduhan Grafik Kelas
-      const isClassChart = cardId === 'senseiClassChartCard' || cardId === 'lobbyClassChartCard';
-      let reportInnerHtml = clone.outerHTML;
-      if (isClassChart) {
-        const extras = buildClassChartEvaluationExtrasHtml(cardId === 'lobbyClassChartCard');
-        reportInnerHtml = `${extras.headerHtml}${extras.kpiHtml}${clone.outerHTML}${extras.footerHtml}`;
-      }
-
-      currentPreviewChartReportHtml = reportInnerHtml;
-      currentPreviewChartDataUrl = '';
-
-      if (typeof html2canvas !== 'undefined') {
-        try {
-          const wrap = document.createElement('div');
-          wrap.style.position = 'fixed';
-          wrap.style.left = '-99999px';
-          wrap.style.top = '0';
-          wrap.style.width = `${Math.max(card.offsetWidth, 720)}px`;
-          wrap.style.padding = '16px';
-          wrap.style.background = '#ffffff';
-          wrap.innerHTML = reportInnerHtml;
-          document.body.appendChild(wrap);
-          const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-          document.body.removeChild(wrap);
-          currentPreviewChartDataUrl = canvas.toDataURL('image/png');
-        } catch (e) {
-          console.error(e);
-        }
-      }
-
-      if (defaultFormat === 'PDF') {
-        downloadFromChartPreviewModal('PDF');
-        return;
-      }
-
-      const modal = document.getElementById('chartPreviewModal');
-      const img = document.getElementById('chartPreviewModalImg');
-      const title = document.getElementById('chartPreviewModalTitle');
-      const zLbl = document.getElementById('chartPreviewModalZoomLabel');
-      const imgWrap = document.getElementById('chartPreviewModalImageWrap');
-      if (title) title.textContent = `👁️ Pratinjau: ${filePrefix.replace(/_/g, ' ')}`;
-      if (img && currentPreviewChartDataUrl) img.src = currentPreviewChartDataUrl;
-      if (imgWrap) imgWrap.style.transform = 'scale(1)';
-      if (zLbl) zLbl.textContent = '100%';
-      modal?.classList.remove('hidden');
-      modal?.classList.add('flex');
-    }
-
-    function adjustChartPreviewModalZoom(delta) {
-      currentPreviewChartModalZoom = Math.max(0.5, Math.min(2.5, Math.round((currentPreviewChartModalZoom + delta) * 10) / 10));
-      const wrap = document.getElementById('chartPreviewModalImageWrap');
-      const zLbl = document.getElementById('chartPreviewModalZoomLabel');
-      if (wrap) wrap.style.transform = `scale(${currentPreviewChartModalZoom})`;
-      if (zLbl) zLbl.textContent = `${Math.round(currentPreviewChartModalZoom * 100)}%`;
-    }
-
-    function closeChartPreviewModal() {
-      const modal = document.getElementById('chartPreviewModal');
-      modal?.classList.add('hidden');
-      modal?.classList.remove('flex');
-    }
-
-    function downloadFromChartPreviewModal(format = 'PDF') {
-      if (!currentPreviewChartDataUrl && !currentPreviewChartReportHtml) return;
-      const printWin = window.open('', '_blank', 'width=900,height=1100');
-      if (!printWin) {
-        window.print();
-        return;
-      }
-      const contentHtml = currentPreviewChartReportHtml
-        ? currentPreviewChartReportHtml
-        : `<img src="${currentPreviewChartDataUrl}" style="width:100%; height:auto; display:block;" />`;
-
-      printWin.document.write(`
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-          <meta charset="UTF-8" />
-          <title>${escapeHtml(currentPreviewChartFilePrefix)}</title>
-          <script src="https://cdn.tailwindcss.com"><\/script>
-          <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 12mm;
-            }
-            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            html, body {
-              margin: 0;
-              padding: 0;
-              background: #ffffff;
-              color: #0f172a;
-              font-family: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
-              width: 100%;
-            }
-            .a4-report-page {
-              width: 100%;
-              max-width: 186mm;
-              margin: 0 auto;
-            }
-            .a4-report-page svg,
-            .a4-report-page table,
-            .a4-report-page tr {
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
-            }
-            /* Hanya kartu siswa individual & kotak kesimpulan yang dilindungi agar tidak terpotong */
-            .a4-report-page [id$="AllStudentsChartContainer"] > div > .rounded-xl,
-            .a4-report-page [id$="AllStudentsChartContainer"] .p-2.rounded-xl {
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
-            }
-            /* Pembungkus besar daftar semua siswa BOLEH mengalir lintas halaman agar tidak meninggalkan ruang kosong */
-            .a4-report-page [id$="AllStudentsChartContainer"],
-            .a4-report-page #senseiClassAllStudentsChartWrap,
-            .a4-report-page #lobbyClassAllStudentsChartWrap {
-              break-inside: auto !important;
-              page-break-inside: auto !important;
-              border: none !important;
-              background: transparent !important;
-              padding: 0 !important;
-            }
-            /* Jangan biarkan judul bagian terpisah dari isinya di dasar halaman */
-            .a4-report-page h1, .a4-report-page h2, .a4-report-page h3, .a4-report-page .font-extrabold {
-              break-after: avoid !important;
-              page-break-after: avoid !important;
-            }
-            .a4-report-page .pdf-keep-together {
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
-            }
-            .a4-report-page svg {
-              width: 100% !important;
-              max-width: 100% !important;
-              height: auto !important;
-              display: block;
-            }
-            .a4-report-page [id$="ChartContainer"] {
-              min-height: 0 !important;
-              height: auto !important;
-              display: block !important;
-              margin: 0 !important;
-              padding: 4px !important;
-            }
-            .a4-report-page #senseiClassAllStudentsChartWrap,
-            .a4-report-page #lobbyClassAllStudentsChartWrap {
-              margin-top: 4px !important;
-              padding-top: 0 !important;
-            }
-            .a4-report-page .space-y-3 > * + *,
-            .a4-report-page .space-y-2\.5 > * + *,
-            .a4-report-page .space-y-2 > * + * {
-              margin-top: 6px !important;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="a4-report-page">${contentHtml}</div>
-          <script>
-            window.addEventListener('load', function () {
-              setTimeout(function () {
-                window.print();
-              }, 350);
-            });
-          <\/script>
-        </body>
-        </html>
-      `);
-      printWin.document.close();
-    }
-
-    function printCertificateSheet() {
-      if (!currentDisplayedResultRecord) {
-        return showAppToast('Tidak ada data sertifikat untuk dicetak.', 'ERROR');
-      }
-
-      const isJlpt = currentDisplayedResultRecord.path === 'JLPT';
-      const targetEl = document.getElementById(isJlpt ? 'jlptResultCard' : 'jftCertificateCard');
-      if (!targetEl) {
-        window.print();
-        return;
-      }
-
-      // Gunakan jendela cetak terpisah agar aman di dalam iframe (Google Apps Script / Preview)
-      const printWin = window.open('', '_blank', 'width=1120,height=800');
-      if (!printWin) {
-        // Fallback jika pop-up diblokir browser
-        showAppToast('Membuka dialog cetak browser...', 'INFO');
-        window.print();
-        return;
-      }
-
-      const clone = targetEl.cloneNode(true);
-      clone.classList.remove('hidden');
-      clone.querySelectorAll('.no-print').forEach(el => el.remove());
-
-      const safeName = String(currentDisplayedResultRecord.studentName || 'Peserta')
-        .replace(/[^a-zA-Z0-9_-]/g, '_');
-      const safeDate = String(currentDisplayedResultRecord.date || new Date().toISOString().slice(0, 10));
-      const docTitle = `Sertifikat_${currentDisplayedResultRecord.path || 'CBT'}_${safeName}_${safeDate}`;
-
-      printWin.document.write(`
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-          <meta charset="UTF-8" />
-          <title>${escapeHtml(docTitle)}</title>
-          <script src="https://cdn.tailwindcss.com"><\/script>
-          <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-          <style>
-            @page { size: A4 landscape; margin: 8mm; }
-            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            html, body {
-              margin: 0;
-              padding: 0;
-              background: #ffffff;
-              color: #0f172a;
-              font-family: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
-            }
-            .jft-cert-scale-bar {
-              background: linear-gradient(90deg, #fce7f3 0%, #f472b6 38%, #ec4899 56%, #f97316 70%, #eab308 82%, #84cc16 100%);
-            }
-            .print-sheet {
-              width: 100%;
-              max-width: 281mm;
-              margin: 0 auto;
-            }
-            .print-sheet > div {
-              width: 100% !important;
-              min-height: 194mm !important;
-              box-shadow: none !important;
-              border: 1px solid #cbd5e1 !important;
-              border-radius: 16px !important;
-              padding: 10mm 14mm !important;
-              display: flex !important;
-              flex-direction: column !important;
-              justify-content: space-between !important;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="print-sheet">${clone.outerHTML}</div>
-          <script>
-            window.addEventListener('load', function () {
-              setTimeout(function () {
-                window.print();
-              }, 350);
-            });
-          <\/script>
-        </body>
-        </html>
-      `);
-      printWin.document.close();
-    }
-
-    async function downloadCertificateFile() {
-      if (!currentDisplayedResultRecord) {
-        return showAppToast('Tidak ada data sertifikat untuk diunduh.', 'ERROR');
-      }
-      if (typeof html2canvas === 'undefined') {
-        showAppToast('Pustaka gambar belum siap, membuka jendela cetak PDF...', 'INFO');
-        window.print();
-        return;
-      }
-
-      const isJlpt = currentDisplayedResultRecord.path === 'JLPT';
-      const targetEl = document.getElementById(isJlpt ? 'jlptResultCard' : 'jftCertificateCard');
-      if (!targetEl) {
-        return showAppToast('Elemen sertifikat tidak ditemukan.', 'ERROR');
-      }
-
-      try {
-        showAppToast('Menyiapkan file sertifikat PNG (A4)...', 'INFO');
-
-        // Kloning elemen sertifikat ke wadah off-screen berukuran penuh agar tidak ada teks/bagian yang terpotong
-        const targetWidth = Math.max(targetEl.scrollWidth, targetEl.offsetWidth, 820);
-        const cloneWrap = document.createElement('div');
-        cloneWrap.style.position = 'fixed';
-        cloneWrap.style.left = '-99999px';
-        cloneWrap.style.top = '0';
-        cloneWrap.style.width = `${targetWidth}px`;
-        cloneWrap.style.padding = '24px';
-        cloneWrap.style.background = '#ffffff';
-        cloneWrap.style.zIndex = '-1';
-
-        const clone = targetEl.cloneNode(true);
-        clone.classList.remove('hidden');
-        clone.style.width = '100%';
-        clone.style.maxWidth = 'none';
-        clone.style.height = 'auto';
-        clone.style.minHeight = '0';
-        clone.style.overflow = 'visible';
-        clone.style.boxShadow = 'none';
-        clone.querySelectorAll('.no-print').forEach(el => el.remove());
-        clone.querySelectorAll('*').forEach(el => {
-          const cls = el.className && typeof el.className === 'string' ? el.className : '';
-          if (cls.includes('truncate')) {
-            el.classList.remove('truncate');
-            el.style.whiteSpace = 'normal';
-            el.style.overflow = 'visible';
-            el.style.textOverflow = 'clip';
-            el.style.lineHeight = '1.5';
-          }
-        });
-
-        cloneWrap.appendChild(clone);
-        document.body.appendChild(cloneWrap);
-        await new Promise(resolve => setTimeout(resolve, 60));
-
-        const fullW = Math.ceil(cloneWrap.scrollWidth);
-        const fullH = Math.ceil(cloneWrap.scrollHeight);
-
-        const canvas = await html2canvas(cloneWrap, {
-          scale: 2,
-          backgroundColor: '#ffffff',
-          useCORS: true,
-          width: fullW,
-          height: fullH,
-          windowWidth: fullW,
-          windowHeight: fullH,
-          scrollX: 0,
-          scrollY: 0
-        });
-
-        document.body.removeChild(cloneWrap);
-
-        const safeName = String(currentDisplayedResultRecord.studentName || 'Peserta')
-          .replace(/[^a-zA-Z0-9_-]/g, '_');
-        const safeDate = String(currentDisplayedResultRecord.date || new Date().toISOString().slice(0, 10));
-        const fileName = `Sertifikat_${currentDisplayedResultRecord.path || 'CBT'}_${safeName}_${safeDate}.png`;
-
-        const link = document.createElement('a');
-        link.download = fileName;
-        link.href = canvas.toDataURL('image/png');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        showAppToast('Sertifikat berhasil diunduh!', 'SUCCESS');
-      } catch (e) {
-        console.error(e);
-        showAppToast('Gagal mengunduh sertifikat PNG. Silakan gunakan tombol Cetak / Simpan PDF.', 'ERROR');
+      const errBox = document.getElementById('qFormImageErrorBox');
+      if (errBox && imgEl.id === 'qFormImagePreviewImg') {
+        errBox.classList.remove('hidden');
       }
     }
 
@@ -4557,12 +3997,12 @@
             : top5.map((r) => `
               <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-amber-200">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="font-black ${r.rankNo === 1 ? 'text-amber-600' : 'text-slate-700'}">#${r.rankNo}</span>
-                  <span class="font-bold text-slate-900 truncate">${escapeHtml(r.studentName)}${r.hasRemedial ? ' 🔁' : ''}</span>
-                </div>
-                <div class="flex items-center gap-2 shrink-0 font-mono">
-                  <span class="text-[10px] text-slate-500">(${r.examCount}x)</span>
-                  <span class="font-black text-emerald-800">${escapeHtml(r.avgScore)}</span>
+              <div id="qFormImagePreviewWrap" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="text-[10px] font-extrabold text-slate-500">🖼️ Pratinjau Gambar Soal:</div>
+                <img id="qFormImagePreviewImg" src="" referrerpolicy="no-referrer" alt="Pratinjau Gambar" class="max-h-40 rounded-lg border border-slate-200 object-contain bg-white" />
+                <div id="qFormImageErrorBox" class="hidden p-2 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-800">
+                  Gambar Drive gagal dimuat di pratinjau. Pastikan akses berbagi file disetel ke <strong>"Siapa saja yang memiliki link" (Viewer)</strong>.
+                  <a id="qFormImageDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="underline font-bold ml-1">Buka link ↗</a>
                 </div>
               </div>
             `).join('');
@@ -6663,7 +6103,7 @@
       const allowPromptFurigana = q.promptFuriganaEnabled !== false;
       const promptHtml = sanitizeQuestionPromptText(q.prompt, allowPromptFurigana);
       const imgHtml = q.imageUrl
-        ? `<div class="my-2"><img src="${escapeHtml(normalizeMediaUrlForDisplay(q.imageUrl, 'IMAGE'))}" onerror="handleDriveImageError(this, '${escapeHtml(q.imageUrl)}')" referrerpolicy="no-referrer" alt="Gambar Soal" class="max-h-56 rounded-xl border border-slate-200 object-contain bg-white" /></div>`
+        ? `<div class="my-2"><img src="${escapeHtml(normalizeMediaUrlForDisplay(q.imageUrl, 'IMAGE'))}" data-original-url="${escapeHtml(q.imageUrl)}" onerror="handleDriveImageError(this)" referrerpolicy="no-referrer" alt="Gambar Soal" class="max-h-56 rounded-xl border border-slate-200 object-contain bg-white" /></div>`
         : '';
 
       if (q.path === 'KANJI') {
@@ -6805,7 +6245,7 @@
         : '';
 
       const imgHtml = d.imageUrl && String(d.imageUrl).trim()
-        ? `<div class="my-1.5"><img src="${escapeHtml(normalizeMediaUrlForDisplay(d.imageUrl, 'IMAGE'))}" onerror="handleDriveImageError(this, '${escapeHtml(d.imageUrl)}')" referrerpolicy="no-referrer" alt="Gambar Soal" class="max-h-48 rounded-xl border border-slate-200 object-contain bg-white" /></div>`
+        ? `<div class="my-1.5"><img src="${escapeHtml(normalizeMediaUrlForDisplay(d.imageUrl, 'IMAGE'))}" data-original-url="${escapeHtml(d.imageUrl)}" onerror="handleDriveImageError(this)" referrerpolicy="no-referrer" alt="Gambar Soal" class="max-h-48 rounded-xl border border-slate-200 object-contain bg-white" /></div>`
         : '';
 
       let answersHtml = '';
@@ -8455,10 +7895,16 @@
 
       const imgWrap = document.getElementById('qFormImagePreviewWrap');
       const imgEl = document.getElementById('qFormImagePreviewImg');
+      const errBox = document.getElementById('qFormImageErrorBox');
+      const errLink = document.getElementById('qFormImageDirectLink');
       if (imgWrap && imgEl) {
         if (imgUrl.trim()) {
           imgEl.dataset.fallbackStep = '0';
-          imgEl.onerror = () => handleDriveImageError(imgEl, imgUrl);
+          imgEl.dataset.originalUrl = imgUrl.trim();
+          imgEl.onerror = () => handleDriveImageError(imgEl);
+          imgEl.classList.remove('hidden');
+          if (errBox) errBox.classList.add('hidden');
+          if (errLink) errLink.href = imgUrl.trim();
           imgEl.src = normalizeMediaUrlForDisplay(imgUrl, 'IMAGE');
           imgWrap.classList.remove('hidden');
         } else {
