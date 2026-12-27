@@ -3045,7 +3045,7 @@
         if (String(mediaType).toUpperCase() === 'AUDIO') {
           return `https://drive.google.com/uc?export=download&id=${driveId}`;
         }
-        return `https://lh3.googleusercontent.com/d/${driveId}=w1200`;
+        return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
       }
       return s;
     }
@@ -3057,12 +3057,12 @@
       if (driveId) {
         if (step === 0) {
           imgEl.dataset.fallbackStep = '1';
-          imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
+          imgEl.src = `https://lh3.googleusercontent.com/d/${driveId}=w1200`;
           return;
         }
         if (step === 1) {
           imgEl.dataset.fallbackStep = '2';
-          imgEl.src = `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
+          imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
           return;
         }
       }
