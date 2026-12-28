@@ -4049,6 +4049,7 @@
           }
           coords.forEach(c => {
             seriesSvg += `<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="${color}" stroke="#ffffff" stroke-width="1.2" />`;
+            seriesSvg += `<text x="${c.x}" y="${c.y - 7}" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0f172a">${c.val}%</text>`;
           });
         });
       } else {
