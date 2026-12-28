@@ -2842,22 +2842,12 @@
     let toastTimeout = null;
 
     // ==================== UTILITAS UMUM, FORMAT FURIGANA (<ruby>) & STORAGE ====================
-    function showAppToast(msg, type = 'INFO') {
-      const el = document.getElementById('appToastBanner');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.remove('hidden', 'bg-slate-900', 'bg-emerald-800', 'bg-rose-800', 'border-slate-700', 'border-emerald-500', 'border-rose-500');
-      if (type === 'SUCCESS') {
-        el.classList.add('bg-emerald-800', 'border-emerald-500');
-      } else if (type === 'ERROR') {
-        el.classList.add('bg-rose-800', 'border-rose-500');
-      } else {
-        el.classList.add('bg-slate-900', 'border-slate-700');
-      }
-      el.classList.remove('hidden');
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => el.classList.add('hidden'), 3600);
-    }
+    const BUILTIN_KANJI_RUBY_DICT = {
+      '毎日': 'まいにち', '電車': 'でんしゃ', '会社': 'かいしゃ', '学校': 'がっこう',
+      '図書館': 'としょかん', '来週': 'らいしゅう', '月曜日': 'げつようび', '火曜日': 'かようび',
+      '祝日': 'しゅくじつ', '午前': 'ごぜん', '午後': 'ごご', '時間': 'じかん',
+      '日本語': 'にほんご', '勉強': 'べんきょう', '先生': 'せんせい', '学生': 'がくせい'
+    };
 
     function escapeHtml(str) {
       return String(str == null ? '' : str)
@@ -2868,192 +2858,50 @@
         .replace(/'/g, '&#39;');
     }
 
-    const BUILTIN_KANJI_RUBY_DICT = {
-      '毎日': 'まいにち', '毎朝': 'まいあさ', '毎晩': 'まいばん', '毎週': 'まいしゅう', '毎月': 'まいつき', '毎年': 'まいとし',
-      '今日': 'きょう', '昨日': 'きのう', '明日': 'あした', '今週': 'こんしゅう', '来週': 'らいしゅう', '先週': 'せんしゅう',
-      '今月': 'こんげつ', '来月': 'らいげつ', '先月': 'せんげつ', '今年': 'ことし', '来年': 'らいねん', '去年': 'きょねん',
-      '月曜日': 'げつようび', '火曜日': 'かようび', '水曜日': 'すいようび', '木曜日': 'もくようび', '金曜日': 'きんようび', '土曜日': 'どようび', '日曜日': 'にちようび',
-      '午前': 'ごぜん', '午後': 'ごご', '時間': 'じかん', '何時': 'なんじ', '何分': 'なんぷん', '半': 'はん',
-      '電車': 'でんしゃ', '自転車': 'じてんしゃ', '自動車': 'じどうしゃ', '車': 'くるま', '飛行機': 'ひこうき', '地下鉄': 'ちかてつ',
-      '駅': 'えき', '空港': 'くうこう', '病院': 'びょういん', '銀行': 'ぎんこう', '郵便局': 'ゆうびんきょく', '図書館': 'としょかん',
-      '学校': 'がっこう', '大学': 'だいがく', '教室': 'きょうしつ', '会社': 'かいしゃ', '事務所': 'じむしょ', '工場': 'こうじょう',
-      '食堂': 'しょくどう', '喫茶店': 'きっさてん', '映画館': 'えいがかん', '美術館': 'びじゅつかん', '公園': 'こうえん', '駐車場': 'ちゅうしゃじょう',
-      '先生': 'せんせい', '学生': 'がくせい', '生徒': 'せいと', '友達': 'ともだち', '家族': 'かぞく', '両親': 'りょうしん',
-      '父': 'ちち', '母': 'はは', 'お父さん': 'おとうさん', 'お母さん': 'おかあさん', '兄': 'あに', '姉': 'あね', '弟': 'おとうと', '妹': 'いもうと',
-      '男の人': 'おとこのひと', '女の人': 'おんなのひと', '子供': 'こども', '大人': 'おとな', '外国人': 'がいこくじん', '日本人': 'にほんじん',
-      '日本語': 'にほんご', '英語': 'えいご', '勉強': 'べんきょう', '練習': 'れんしゅう', '宿題': 'しゅくだい', '試験': 'しけん', '質問': 'しつもん',
-      '仕事': 'しごと', '会議': 'かいぎ', '出張': 'しゅっちょう', '残業': 'ざんぎょう', '休憩': 'きゅうけい', '給料': 'きゅうりょう',
-      '天気': 'てんき', '雨': 'あめ', '雪': 'ゆき', '風': 'かぜ', '春': 'はる', '夏': 'なつ', '秋': 'あき', '冬': 'ふゆ',
-      '朝ご飯': 'あさごはん', '昼ご飯': 'ひるごはん', '晩ご飯': 'ばんごはん', '料理': 'りょうり', '野菜': 'やさい', '果物': 'くだもの',
-      '肉': 'にく', '魚': 'さかな', '卵': 'たまご', '牛乳': 'ぎゅうにゅう', 'お茶': 'おちゃ', '水': 'みず', 'お酒': 'おさけ',
-      '買い物': 'かいもの', '荷物': 'にもつ', '写真': 'しゃしん', '映画': 'えいが', '音楽': 'おんがく', '手紙': 'てがみ', '切手': 'きって',
-      '電話': 'でんわ', '携帯電話': 'けいたいでんわ', '新聞': 'しんぶん', '雑誌': 'ざっし', '辞書': 'じしょ', '本': 'ほん',
-      '靴': 'くつ', '服': 'ふく', '洋服': 'ようふく', '眼鏡': 'めがね', '傘': 'かさ', '財布': 'さいふ', '鍵': 'かぎ',
-      '部屋': 'へや', '台所': 'だいどころ', '玄関': 'げんかん', '窓': 'まど', '電気': 'でんき', 'エアコン': 'えあこん',
-      '便利': 'べんり', '不便': 'ふべん', '元気': 'げんき', '病気': 'びょうき', '大丈夫': 'だいじょうぶ', '大切': 'たいせつ',
-      '有名': 'ゆうめい', '親切': 'しんせつ', '静か': 'しずか', '賑やか': 'にぎやか', '簡単': 'かんたん', '複雑': 'ふくざつ',
-      '新しい': 'あたらしい', '古い': 'ふるい', '大きい': 'おおきい', '小さい': 'ちいさい', '高い': 'たかい', '安い': 'やすい',
-      '多い': 'おおい', '少ない': 'すくない', '長い': 'ながい', '短い': 'みじかい', '早い': 'はやい', '遅い': 'おそい',
-      '暑い': 'あつい', '寒い': 'さむい', '暖かい': 'あたたかい', '涼しい': 'すずしい', '難しい': 'むずかしい', '易しい': 'やさしい',
-      '美味しい': 'おいしい', '楽しい': 'たのしい', '嬉しい': 'うれしい', '悲しい': 'かなしい', '忙しい': 'いそがしい',
-      '行きます': 'いきます', '行く': 'いく', '行って': 'いって', '行った': 'いった',
-      '来ます': 'きます', '来る': 'くる', '来て': 'きて', '来た': 'きた',
-      '帰ります': 'かえります', '帰る': 'かえる', '帰って': 'かえって',
-      '食べます': 'たべます', '食べる': 'たべる', '食べて': 'たべて',
-      '飲みます': 'のみます', '飲む': 'のむ', '飲んで': 'のんで',
-      '見ます': 'みます', '見る': 'みる', '見て': 'みて',
-      '聞きます': 'ききます', '聞く': 'きく', '聞いて': 'きいて',
-      '読みます': 'よみます', '読む': 'よむ', '読んで': 'よんで',
-      '書きます': 'かきます', '書く': 'かく', '書いて': 'かいて',
-      '話します': 'はなします', '話す': 'はなす', '話して': 'はなして',
-      '買います': 'かいます', '買う': 'かう', '買って': 'かって',
-      '起きます': 'おきます', '起きる': 'おきる', '寝ます': 'ねます', '寝る': 'ねる',
-      '働きます': 'はたらきます', '働く': 'はたらく', '休みます': 'やすみます', '休む': 'やすむ', '休み': 'やすみ',
-      '開きます': 'あきます', '開けます': 'あけます', '閉めます': 'しめます',
-      '乗ります': 'のります', '乗る': 'のる', '降ります': 'おります', '降りる': 'おりる',
-      '入ります': 'はいります', '出ます': 'でます', '使います': 'つかいます', '作ります': 'つくります',
-      '手伝います': 'てつだいます', '手伝う': 'てつだう', '手伝って': 'てつだって',
-      '遅刻': 'ちこく', '経験': 'けいけん', '準備': 'じゅんび', '出席': 'しゅっせき', '欠席': 'けっせき',
-      '祝日': 'しゅくじつ', '工事': 'こうじ', 'お知らせ': 'おしらせ', '失礼': 'しつれい', '意味': 'いみ', '読み方': 'よみかた'
-    };
-
-    function buildRubyTagWithOkurigana(surfaceWord, readingKana) {
-      const word = String(surfaceWord || '').trim();
-      const kana = String(readingKana || '').trim();
-      if (!word || !kana) return word;
-
-      let wEnd = word.length;
-      let kEnd = kana.length;
-      while (wEnd > 1 && kEnd > 1) {
-        const wChar = word[wEnd - 1];
-        const kChar = kana[kEnd - 1];
-        const isKanaChar = /[\u3040-\u309f\u30a0-\u30ff]/.test(wChar);
-        if (isKanaChar && wChar === kChar) {
-          wEnd--;
-          kEnd--;
-        } else {
-          break;
-        }
-      }
-
-      let wStart = 0;
-      let kStart = 0;
-      while (wStart < wEnd - 1 && kStart < kEnd - 1) {
-        const wChar = word[wStart];
-        const kChar = kana[kStart];
-        const isKanaChar = /[\u3040-\u309f\u30a0-\u30ff]/.test(wChar);
-        if (isKanaChar && wChar === kChar) {
-          wStart++;
-          kStart++;
-        } else {
-          break;
-        }
-      }
-
-      const prefix = word.slice(0, wStart);
-      const coreKanji = word.slice(wStart, wEnd);
-      const suffix = word.slice(wEnd);
-      const coreKana = kana.slice(kStart, kEnd);
-
-      if (!coreKanji || !coreKana || !/[\u4e00-\u9faf\u3400-\u4dbf々ヶ]/.test(coreKanji)) {
-        return `<ruby>${word}<rt>${kana}</rt></ruby>`;
-      }
-      return `${prefix}<ruby>${coreKanji}<rt>${coreKana}</rt></ruby>${suffix}`;
+    function showAppToast(message, type = 'INFO') {
+      const el = document.getElementById('appToastBanner');
+      if (!el) return;
+      el.textContent = String(message || '');
+      let colorCls = 'bg-slate-900 border-slate-700 text-white';
+      if (type === 'SUCCESS') colorCls = 'bg-emerald-800 border-emerald-600 text-white';
+      else if (type === 'ERROR') colorCls = 'bg-rose-800 border-rose-600 text-white';
+      el.className = `fixed bottom-16 left-1/2 -translate-x-1/2 z-[80] max-w-md w-[92%] px-4 py-3 rounded-xl text-xs font-bold shadow-2xl border text-center transition-all duration-200 no-print ${colorCls}`;
+      el.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3200);
     }
 
-    function normalizeFuriganaMarkup(rawText) {
-      if (!rawText) return '';
-      let out = String(rawText);
-      out = out
-        .replace(/&lt;\s*ruby\b[^&]*&gt;/gi, '<ruby>')
-        .replace(/&lt;\s*\/\s*ruby\s*&gt;/gi, '</ruby>')
-        .replace(/&lt;\s*rt\b[^&]*&gt;/gi, '<rt>')
-        .replace(/&lt;\s*\/\s*rt\s*&gt;/gi, '</rt>')
-        .replace(/<\s*ruby\b[^>]*>/gi, '<ruby>')
-        .replace(/<\s*\/\s*ruby\s*>/gi, '</ruby>')
-        .replace(/<\s*rt\b[^>]*>/gi, '<rt>')
-        .replace(/<\s*\/\s*rt\s*>/gi, '</rt>')
-        .replace(/<\s*rp\b[^>]*>.*?<\s*\/\s*rp\s*>/gi, '');
-
-      const protectedTokens = [];
-      out = out.replace(/<ruby>[\s\S]*?<\/ruby>/gi, (m) => {
-        const idx = protectedTokens.length;
-        protectedTokens.push(m);
-        return `@@EXISTING_RUBY_${idx}@@`;
-      });
-
-      out = out.replace(
-        /([\u4e00-\u9faf\u3400-\u4dbf々ヶ]+)\s*[（(\[【〈《（]\s*([\u3040-\u309f\u30a0-\u30ffー・\s]+?)\s*[）)\]】〉》]/g,
-        (match, kanjiPart, kanaPart) => {
-          const cleanKanji = String(kanjiPart || '').trim();
-          const cleanKana = String(kanaPart || '').trim();
-          if (!cleanKanji || !cleanKana) return match;
-          return `<ruby>${cleanKanji}<rt>${cleanKana}</rt></ruby>`;
-        }
-      );
-
-      out = out.replace(
-        /([\u4e00-\u9faf\u3400-\u4dbf々ヶ]+)\|([\u3040-\u309f\u30a0-\u30ffー]+)/g,
-        (_, kanjiPart, kanaPart) => `<ruby>${kanjiPart}<rt>${kanaPart}</rt></ruby>`
-      );
-
-      out = out.replace(/@@EXISTING_RUBY_(\d+)@@/g, (_, idx) => protectedTokens[Number(idx)] || '');
-      return out;
+    function sanitizePairIdValue(raw) {
+      return String(raw || '').trim().replace(/\s+/g, '_');
     }
 
-    function renderRubyForDisplay(rawText) {
-      if (!rawText) return '';
-      const normalized = normalizeFuriganaMarkup(rawText);
-      const safeTokens = [];
-      let out = normalized.replace(/<(?:\/?(?:ruby|rt|rp|br)\b[^>]*)>/gi, (m) => {
-        const idx = safeTokens.length;
-        safeTokens.push(m);
-        return `@@SAFE_TAG_${idx}@@`;
-      });
-      out = escapeHtml(out);
-      out = out.replace(/@@SAFE_TAG_(\d+)@@/g, (_, idx) => safeTokens[Number(idx)] || '');
-      return out;
-    }
-
-    function sanitizePairIdValue(rawVal) {
-      return String(rawVal || '').trim().replace(/\s+/g, '_');
-    }
-
-    function extractGoogleDriveFileId(rawUrl) {
-      const s = String(rawUrl || '').trim();
+    function extractGoogleDriveFileId(url) {
+      const s = String(url || '').trim();
       if (!s) return '';
-      const patterns = [
-        /\/file\/d\/([a-zA-Z0-9_-]{10,})/,
-        /\/d\/([a-zA-Z0-9_-]{10,})/,
-        /[?&]id=([a-zA-Z0-9_-]{10,})/,
-        /\/thumbnail\?id=([a-zA-Z0-9_-]{10,})/
-      ];
-      for (const re of patterns) {
-        const m = s.match(re);
-        if (m && m[1]) return m[1];
-      }
-      return '';
+      const m = s.match(/(?:file\/d\/|\/d\/|[?&]id=|thumbnail\?id=)([a-zA-Z0-9_-]{10,})/);
+      return m && m[1] ? m[1] : '';
     }
 
-    function normalizeMediaUrlForDisplay(rawUrl, mediaType = 'IMAGE') {
+    function normalizeMediaUrlForDisplay(rawUrl, kind = 'IMAGE') {
       const s = String(rawUrl || '').trim();
       if (!s) return '';
       if (s.startsWith('data:') || s.startsWith('blob:')) return s;
-
       const driveId = extractGoogleDriveFileId(s);
       if (driveId) {
-        if (String(mediaType).toUpperCase() === 'AUDIO') {
-          return `https://drive.google.com/uc?export=download&id=${driveId}`;
+        if (kind === 'IMAGE') {
+          return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
         }
-        return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
+        return `https://drive.google.com/uc?export=download&id=${driveId}`;
       }
       return s;
     }
 
-    function handleDriveImageError(imgEl, originalUrl) {
+    function handleDriveImageError(imgEl, explicitOrigUrl = '') {
       if (!imgEl) return;
-      const srcOrig = String(imgEl.dataset.originalUrl || originalUrl || '').trim();
-      const driveId = extractGoogleDriveFileId(srcOrig);
+      const origUrl = explicitOrigUrl || imgEl.dataset.originalUrl || imgEl.src || '';
+      const driveId = extractGoogleDriveFileId(origUrl);
       const step = parseInt(imgEl.dataset.fallbackStep || '0', 10);
       if (driveId) {
         if (step === 0) {
@@ -3063,37 +2911,568 @@
         }
         if (step === 1) {
           imgEl.dataset.fallbackStep = '2';
-          imgEl.src = `https://drive.usercontent.google.com/download?id=${driveId}&export=view`;
-          return;
-        }
-        if (step === 2) {
-          imgEl.dataset.fallbackStep = '3';
           imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
           return;
         }
       }
       imgEl.onerror = null;
       imgEl.classList.add('hidden');
-      const errBox = document.getElementById('qFormImageErrorBox');
-      if (errBox && imgEl.id === 'qFormImagePreviewImg') {
-        errBox.classList.remove('hidden');
+    }
+
+    function buildRubyTagWithOkurigana(kanjiText, kanaText) {
+      const k = String(kanjiText || '');
+      const r = String(kanaText || '');
+      if (!k || !r) return k;
+      return `<ruby>${k}<rt>${r}</rt></ruby>`;
+    }
+
+    function normalizeFuriganaMarkup(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/<ruby>\s*([^<]+?)\s*<rt>\s*([^<]+?)\s*<\/rt>\s*<\/ruby>/gi, '<ruby>$1<rt>$2</rt></ruby>')
+        .replace(/&lt;ruby&gt;([\s\S]*?)&lt;rt&gt;([\s\S]*?)&lt;\/rt&gt;&lt;\/ruby&gt;/gi, '<ruby>$1<rt>$2</rt></ruby>');
+    }
+
+    function renderRubyForDisplay(text) {
+      if (!text) return '';
+      const normalized = normalizeFuriganaMarkup(text);
+      return normalized.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
+    }
+
+    const PATH_DISPLAY_NAMES = {
+      JFT: 'Tes JFT-Basic',
+      DAILY: 'Latihan Harian',
+      JLPT: 'Simulasi JLPT',
+      KOTOBA: 'Tes Kotoba',
+      KANJI: 'Tes Kanji'
+    };
+
+    function getPathDisplayName(path) {
+      const p = normalizeExamPath(path);
+      return PATH_DISPLAY_NAMES[p] || p || 'Tes JFT-Basic';
+    }
+
+    function getSectionLabelById(path, secId) {
+      const p = normalizeExamPath(path);
+      const norm = normalizeSectionId(secId);
+      if (p === 'KANJI' && norm === 'kanji_yomi_imi') return 'Kartu Kanji (Cara Baca & Arti)';
+      const list = PATH_SECTIONS[p] || [];
+      const found = list.find(s => normalizeSectionId(s.id) === norm);
+      return found ? found.label : (secId || '-');
+    }
+
+    function normalizeClassName(cls) {
+      return String(cls || '').trim();
+    }
+
+    function getAllAvailableClasses() {
+      const set = new Set();
+      (Array.isArray(managedClasses) ? managedClasses : []).forEach(c => {
+        const nc = normalizeClassName(c);
+        if (nc) set.add(nc);
+      });
+      (Array.isArray(studentList) ? studentList : []).forEach(s => {
+        const nc = normalizeClassName(s.className);
+        if (nc) set.add(nc);
+      });
+      if (set.size === 0) set.add('Kelas A');
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
+    }
+
+    function isGasClientRuntime() {
+      return typeof window !== 'undefined' && window.google && window.google.script && window.google.script.run;
+    }
+
+    function canSyncToServer() {
+      return isGasClientRuntime() || Boolean(serverUrl && String(serverUrl).trim().startsWith('http'));
+    }
+
+    function updateServerStatusBadge() {
+      const badge = document.getElementById('serverStatusBadge');
+      const lobbySync = document.getElementById('lobbyServerSyncBar');
+      const online = canSyncToServer();
+      isServerConnected = online;
+      if (badge) {
+        if (online) {
+          badge.textContent = '● Server Online';
+          badge.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700';
+        } else {
+          badge.textContent = '● Mode Lokal';
+          badge.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-600';
+        }
+      }
+      if (lobbySync) lobbySync.classList.toggle('hidden', !online);
+    }
+
+    function switchMainView(viewId) {
+      const views = ['viewLobby', 'viewExam', 'viewResult', 'viewSensei'];
+      views.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', id !== viewId);
+      });
+      const isExam = viewId === 'viewExam';
+      document.getElementById('headerNormalMode')?.classList.toggle('hidden', isExam);
+      document.getElementById('headerCompactExamMode')?.classList.toggle('hidden', !isExam);
+      document.getElementById('examBottomNavBar')?.classList.toggle('hidden', !isExam);
+      document.getElementById('floatingTimerBubble')?.classList.add('hidden');
+      if (isExam) {
+        document.getElementById('jlptBreakOverlay')?.classList.add('hidden');
+        document.getElementById('examMainGridWrap')?.classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      applyFuriganaVisibility();
+    }
+
+    function handleViewportScroll() {
+      const bubble = document.getElementById('floatingTimerBubble');
+      if (!bubble) return;
+      const inExam = activeExam && activeExam.status === 'RUNNING';
+      const sc = document.getElementById('appScrollViewport')?.scrollTop || window.scrollY || 0;
+      if (inExam && sc > 120) {
+        bubble.classList.remove('hidden', 'opacity-0');
+        bubble.classList.add('opacity-100');
+      } else {
+        bubble.classList.add('opacity-0');
+        bubble.classList.add('hidden');
+      }
+    }
+
+    function applyFuriganaVisibility() {
+      document.body.classList.toggle('hide-furigana', !furiganaVisible);
+      const stateTxt = furiganaVisible ? 'ON' : 'OFF';
+      const lbl = document.getElementById('furiganaStateLabel');
+      if (lbl) lbl.textContent = stateTxt;
+      const compTxt = document.getElementById('compactFuriganaText');
+      if (compTxt) compTxt.textContent = stateTxt;
+      document.querySelectorAll('.reviewFuriganaStateText, .resultFuriganaStateText').forEach(el => {
+        el.textContent = stateTxt;
+      });
+    }
+
+    function toggleFurigana() {
+      if (activeExam && activeExam.status === 'RUNNING') {
+        showAppToast('Furigana dikendalikan oleh Sensei selama ujian berlangsung.', 'INFO');
+        return;
+      }
+      furiganaVisible = !furiganaVisible;
+      applyFuriganaVisibility();
+    }
+
+    function sanitizeQuestionPromptText(rawPrompt, allowFurigana = true) {
+      if (!rawPrompt) return '';
+      if (!allowFurigana) {
+        return escapeHtml(String(rawPrompt).replace(/<ruby>([\s\S]*?)<rt>[\s\S]*?<\/rt><\/ruby>/gi, '$1').replace(/<[^>]+>/g, ''));
+      }
+      return renderRubyForDisplay(rawPrompt);
+    }
+
+    function applyLearnedRubyDictToText(text) {
+      if (!text) return '';
+      let out = String(text);
+      const dict = { ...BUILTIN_KANJI_RUBY_DICT, ...learnedRubyDict };
+      const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
+      keys.forEach(k => {
+        if (!k || k.length < 1) return;
+        const kana = dict[k];
+        if (!kana) return;
+        const escapedK = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`(?<!<ruby[^>]*>)(?<!<rt[^>]*>)${escapedK}(?![^<]*<\\/rt>)(?![^<]*<\\/ruby>)`, 'g');
+        if (!out.includes(`<ruby>${k}<rt>`)) {
+          out = out.replace(re, buildRubyTagWithOkurigana(k, kana));
+        }
+      });
+      return out;
+    }
+
+    function learnRubyPairsFromQuestion(q) {
+      if (!q) return;
+      learnRubyPairsFromText(q.prompt || '');
+      learnRubyPairsFromText(q.passage || '');
+      if (Array.isArray(q.options)) q.options.forEach(o => learnRubyPairsFromText(o));
+    }
+
+    function normalizeQuestionRecordFurigana(q) {
+      if (!q || typeof q !== 'object') return q;
+      return {
+        ...q,
+        path: normalizeExamPath(q.path),
+        section: q.path === 'KANJI' ? 'kanji_yomi_imi' : normalizeSectionId(q.section),
+        volume: String(q.volume || 'Vol. 1').trim(),
+        prompt: normalizeFuriganaMarkup(q.prompt || ''),
+        passage: normalizeFuriganaMarkup(q.passage || ''),
+        explanation: normalizeFuriganaMarkup(q.explanation || '')
+      };
+    }
+
+    function recalculateAbsenNumbers() {
+      const byClass = {};
+      studentList.forEach(s => {
+        const cls = normalizeClassName(s.className || 'Kelas A');
+        s.className = cls;
+        if (!byClass[cls]) byClass[cls] = [];
+        byClass[cls].push(s);
+      });
+      Object.values(byClass).forEach(group => {
+        group.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id'));
+        let nextNum = 1;
+        group.forEach(st => {
+          if (!st.customAbsen || !Number(st.absenNo)) {
+            st.absenNo = nextNum;
+          }
+          nextNum += 1;
+        });
+      });
+    }
+
+    function getClassEvaluationTargets(className) {
+      const cls = normalizeClassName(className);
+      const custom = (cls && appRules.classTargetsByClass && appRules.classTargetsByClass[cls]) || null;
+      return {
+        targetScore: Number(custom?.targetScore) || Number(appRules.classTargetAvgJft) || 200,
+        targetPassRate: Number(custom?.targetPassRate) || Number(appRules.classTargetPassRate) || 80
+      };
+    }
+
+    function syncAllClassDropdowns() {
+      const classes = getAllAvailableClasses();
+      const fill = (id, includeAll = false, placeholder = '-- Pilih Kelas --') => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        let html = includeAll ? `<option value="ALL">Semua Kelas</option>` : `<option value="">${placeholder}</option>`;
+        html += classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        el.innerHTML = html;
+        if (prev && (prev === 'ALL' && includeAll || classes.includes(prev))) {
+          el.value = prev;
+        }
+      };
+      fill('regClassInput', false, '-- Pilih Kelas --');
+      fill('senseiStudentClassInput', false, '-- Pilih Kelas --');
+      fill('senseiStudentFilterClass', true);
+      fill('recapFilterClass', true);
+    }
+
+    function renderManagedClassesBadges() {
+      const wrap = document.getElementById('senseiManagedClassesList');
+      if (!wrap) return;
+      const classes = getAllAvailableClasses();
+      wrap.innerHTML = classes.map(cls => {
+        const count = studentList.filter(s => normalizeClassName(s.className) === cls).length;
+        return `
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-950">
+            <span>🏫 ${escapeHtml(cls)}</span>
+            <span class="px-1.5 py-0.5 rounded bg-white text-emerald-800 text-[10px] border border-emerald-200">${count} siswa</span>
+            ${classes.length > 1 ? `<button type="button" onclick="removeManagedClassBySensei('${escapeHtml(cls)}')" class="text-rose-600 hover:text-rose-800 font-black ml-0.5 cursor-pointer">✕</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addManagedClassBySensei() {
+      const inp = document.getElementById('senseiNewClassInput');
+      const name = normalizeClassName(inp?.value || '');
+      if (!name) return showAppToast('Masukkan nama kelas baru terlebih dahulu.', 'ERROR');
+      if (!managedClasses.includes(name)) managedClasses.push(name);
+      if (inp) inp.value = '';
+      saveAllToLocalStorage();
+      syncAllClassDropdowns();
+      renderManagedClassesBadges();
+      if (canSyncToServer()) pushPartialToServer(['classes']);
+      showAppToast(`Kelas "${name}" ditambahkan.`, 'SUCCESS');
+    }
+
+    function removeManagedClassBySensei(cls) {
+      managedClasses = managedClasses.filter(c => normalizeClassName(c) !== normalizeClassName(cls));
+      if (managedClasses.length === 0) managedClasses = ['Kelas A'];
+      saveAllToLocalStorage();
+      syncAllClassDropdowns();
+      renderManagedClassesBadges();
+      if (canSyncToServer()) pushPartialToServer(['classes']);
+    }
+
+    function updateSingleStudentAbsen(nis, val) {
+      const st = studentList.find(s => String(s.nis) === String(nis));
+      if (!st) return;
+      const num = parseInt(val, 10);
+      if (!isNaN(num) && num > 0) {
+        st.absenNo = num;
+        st.customAbsen = true;
+        saveAllToLocalStorage();
+        if (canSyncToServer()) pushPartialToServer(['students']);
+      }
+    }
+
+    function resetClassAbsenToAlphabetical() {
+      studentList.forEach(s => { s.customAbsen = false; });
+      recalculateAbsenNumbers();
+      saveAllToLocalStorage();
+      renderSenseiStudentsTable();
+      if (canSyncToServer()) pushPartialToServer(['students']);
+      showAppToast('Nomor absen seluruh kelas diurutkan ulang A–Z.', 'SUCCESS');
+    }
+
+    // ==================== PORTAL SISWA (LOGIN, REGISTER, LOBBY DASHBOARD) ====================
+    function switchStudentAuthTab(tab) {
+      const isLogin = tab === 'LOGIN';
+      document.getElementById('studentLoginPanel')?.classList.toggle('hidden', !isLogin);
+      document.getElementById('studentRegisterPanel')?.classList.toggle('hidden', isLogin);
+      const bL = document.getElementById('tabBtnStudentLogin');
+      const bR = document.getElementById('tabBtnStudentRegister');
+      if (bL) bL.className = isLogin ? 'py-2 rounded-lg bg-white text-slate-900 shadow-xs text-xs font-extrabold transition cursor-pointer' : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition cursor-pointer';
+      if (bR) bR.className = !isLogin ? 'py-2 rounded-lg bg-white text-slate-900 shadow-xs text-xs font-extrabold transition cursor-pointer' : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition cursor-pointer';
+    }
+
+    function setActiveStudentAccount(stu) {
+      activeStudent = stu;
+      if (!stu) return;
+      try { localStorage.setItem(STORAGE_KEYS.ACTIVE_NIS, String(stu.nis)); } catch (e) {}
+      document.getElementById('studentAuthFormsWrap')?.classList.add('hidden');
+      document.getElementById('loggedInStudentCard')?.classList.remove('hidden');
+      document.getElementById('studentDashboardGuestNotice')?.classList.add('hidden');
+      document.getElementById('studentDashboardActivePanels')?.classList.remove('hidden');
+      const badge = document.getElementById('activeStudentBadge');
+      if (badge) { badge.classList.remove('hidden'); badge.classList.add('flex'); }
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setT('headerStudentName', stu.name || '-');
+      setT('profileStudentName', stu.name || '-');
+      setT('profileStudentNis', stu.nis || '-');
+      setT('profileStudentClass', stu.className || '-');
+      setT('profileStudentDob', stu.dob || '-');
+      setT('profileStudentAbsen', stu.absenNo || '-');
+      checkAutoSaveResumeBanner();
+      renderStudentLobbyDashboard();
+    }
+
+    function loginStudentAccount() {
+      const nis = (document.getElementById('loginNisInput')?.value || '').trim();
+      if (!nis) return showAppToast('Masukkan NIS Anda terlebih dahulu.', 'ERROR');
+      const found = studentList.find(s => String(s.nis).trim() === nis);
+      if (!found) return showAppToast(`Akun dengan NIS "${nis}" tidak ditemukan.`, 'ERROR');
+      if (String(found.status || 'AKTIF').toUpperCase() === 'NONAKTIF') {
+        return showAppToast('Akun Anda sedang dinonaktifkan oleh Sensei.', 'ERROR');
+      }
+      setActiveStudentAccount(found);
+      showAppToast(`Selamat datang, ${found.name}!`, 'SUCCESS');
+    }
+
+    function registerNewStudentAccount() {
+      const name = (document.getElementById('regNameInput')?.value || '').trim();
+      const dob = (document.getElementById('regDobInput')?.value || '').trim();
+      const nis = (document.getElementById('regNisInput')?.value || '').trim();
+      const className = normalizeClassName(document.getElementById('regClassInput')?.value || '');
+      if (!name || !nis || !className) {
+        return showAppToast('Nama Lengkap, NIS, dan Kelas wajib diisi.', 'ERROR');
+      }
+      if (studentList.some(s => String(s.nis).trim() === nis)) {
+        return showAppToast(`NIS "${nis}" sudah terdaftar. Silakan masuk melalui tab Masuk Akun.`, 'ERROR');
+      }
+      const newStu = { absenNo: 0, customAbsen: false, nis, name, dob: dob || '2005-01-01', className, status: 'AKTIF' };
+      studentList.push(newStu);
+      recalculateAbsenNumbers();
+      saveAllToLocalStorage();
+      if (canSyncToServer()) pushPartialToServer(['students']);
+      setActiveStudentAccount(newStu);
+      showAppToast('Akun berhasil dibuat dan diaktifkan!', 'SUCCESS');
+    }
+
+    function logoutStudentAccount() {
+      activeStudent = null;
+      try { localStorage.removeItem(STORAGE_KEYS.ACTIVE_NIS); } catch (e) {}
+      document.getElementById('studentAuthFormsWrap')?.classList.remove('hidden');
+      document.getElementById('loggedInStudentCard')?.classList.add('hidden');
+      document.getElementById('studentDashboardGuestNotice')?.classList.remove('hidden');
+      document.getElementById('studentDashboardActivePanels')?.classList.add('hidden');
+      document.getElementById('activeStudentBadge')?.classList.add('hidden');
+    }
+
+    function checkAutoSaveResumeBanner() {
+      const banner = document.getElementById('autoSaveResumeBanner');
+      const desc = document.getElementById('autoSaveResumeDesc');
+      if (!banner || !activeStudent) return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
+        if (!raw) { banner.classList.add('hidden'); return; }
+        const saved = JSON.parse(raw);
+        if (saved && saved.status === 'RUNNING' && String(saved.studentNis) === String(activeStudent.nis)) {
+          if (desc) desc.textContent = `${getPathDisplayName(saved.path)} (${saved.packetCode}) — Sisa waktu ±${Math.ceil((saved.remainingSeconds || 0) / 60)} menit`;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      } catch (e) {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function resumeAutoSavedExam() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.slides) return;
+        activeExam = saved;
+        activeExam.status = 'RUNNING';
+        document.getElementById('compactExamTitle').textContent = `${getPathDisplayName(activeExam.path)} (${activeExam.packetCode})`;
+        document.getElementById('compactStudentInfo').textContent = `${activeStudent?.name || ''} (${activeStudent?.nis || ''})`;
+        switchMainView('viewExam');
+        renderCurrentExamSlide();
+        startExamCountdownTimer();
+      } catch (e) {
+        showAppToast('Gagal melanjutkan ujian tersimpan.', 'ERROR');
+      }
+    }
+
+    function discardAutoSavedExam() {
+      try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE_EXAM); } catch (e) {}
+      document.getElementById('autoSaveResumeBanner')?.classList.add('hidden');
+      showAppToast('Sesi auto-save dihapus.', 'INFO');
+    }
+
+    function resetStudentLobbyFilters() {
+      const p = document.getElementById('lobbyFilterPathSelect');
+      const df = document.getElementById('lobbyFilterDateFrom');
+      const dt = document.getElementById('lobbyFilterDateTo');
+      if (p) p.value = 'ALL';
+      if (df) df.value = '';
+      if (dt) dt.value = '';
+      renderStudentLobbyDashboard();
+    }
+
+    function renderStudentLobbyDashboard() {
+      if (!activeStudent) return;
+      const pathFilter = document.getElementById('lobbyFilterPathSelect')?.value || 'ALL';
+      const dateFrom = document.getElementById('lobbyFilterDateFrom')?.value || '';
+      const dateTo = document.getElementById('lobbyFilterDateTo')?.value || '';
+      const clsName = normalizeClassName(activeStudent.className || 'Kelas A');
+
+      const allMyResults = examResults.filter(r => String(r.nis) === String(activeStudent.nis));
+      const histBadge = document.getElementById('profileHistoryCountBadge');
+      if (histBadge) histBadge.textContent = `${allMyResults.length} Ujian`;
+
+      const myFiltered = allMyResults.filter(r => {
+        const dStr = String(r.date || '').slice(0, 10);
+        if (pathFilter !== 'ALL' && r.path !== pathFilter) return false;
+        if (dateFrom && dStr < dateFrom) return false;
+        if (dateTo && dStr > dateTo) return false;
+        return true;
+      });
+
+      const classFiltered = examResults.filter(r => {
+        if (normalizeClassName(r.className) !== clsName) return false;
+        const dStr = String(r.date || '').slice(0, 10);
+        if (pathFilter !== 'ALL' && r.path !== pathFilter) return false;
+        if (dateFrom && dStr < dateFrom) return false;
+        if (dateTo && dStr > dateTo) return false;
+        return true;
+      });
+
+      const targets = getClassEvaluationTargets(clsName);
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setT('lobbyMyClassTitleBadge', clsName);
+      setT('lobbyMyClassNamePill', clsName);
+      setT('lobbyTargetClassNameLabel', clsName);
+      setT('lobbyReadOnlyTargetScore', targets.targetScore);
+      setT('lobbyReadOnlyTargetPassRate', `${targets.targetPassRate}%`);
+
+      const passedCount = myFiltered.filter(r => r.passed).length;
+      const bestScore = myFiltered.length > 0 ? Math.max(...myFiltered.map(r => Number(r.totalScore) || 0)) : '-';
+      setT('lobbyInlineStatTotal', myFiltered.length);
+      setT('lobbyInlineStatPassed', passedCount);
+      setT('lobbyInlineStatBest', bestScore);
+
+      syncChartModeDropdownForPath('lobbyMyChartModeSelect', pathFilter, myFiltered);
+      syncChartModeDropdownForPath('lobbyClassChartModeSelect', pathFilter, classFiltered);
+
+      const myMode = document.getElementById('lobbyMyChartModeSelect')?.value || 'FINAL';
+      const myPoints = myFiltered.map(r => ({
+        label: String(r.date || '').slice(5, 10),
+        subLabel: r.packetCode || r.path,
+        value: Number(r.totalScore) || 0,
+        sections: (r.sectionBreakdown || []).map(sb => ({ sectionId: sb.sectionId, label: sb.label, percent: Number(sb.percent) || 0 }))
+      }));
+      renderProgressSvgChart('lobbyMyProgressChartContainer', myPoints, {
+        mode: myMode,
+        maxVal: pathFilter === 'JLPT' ? 180 : 250,
+        targetVal: targets.targetScore,
+        color: '#059669'
+      });
+      renderSessionAveragePills('lobbyMySessionSummaryContainer', myFiltered);
+
+      const clsMode = document.getElementById('lobbyClassChartModeSelect')?.value || 'FINAL';
+      const byDate = {};
+      classFiltered.forEach(r => {
+        const dKey = String(r.date || '').slice(0, 10);
+        if (!byDate[dKey]) byDate[dKey] = { date: dKey, scores: [], secMap: {} };
+        byDate[dKey].scores.push(Number(r.totalScore) || 0);
+        (r.sectionBreakdown || []).forEach(sb => {
+          if (!byDate[dKey].secMap[sb.sectionId]) byDate[dKey].secMap[sb.sectionId] = { sectionId: sb.sectionId, label: sb.label, sum: 0, cnt: 0 };
+          byDate[dKey].secMap[sb.sectionId].sum += Number(sb.percent) || 0;
+          byDate[dKey].secMap[sb.sectionId].cnt += 1;
+        });
+      });
+      const clsPoints = Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date)).map(g => ({
+        label: g.date.slice(5, 10),
+        subLabel: `${g.scores.length} ujian`,
+        value: Math.round(g.scores.reduce((a, b) => a + b, 0) / g.scores.length),
+        sections: Object.values(g.secMap).map(s => ({ sectionId: s.sectionId, label: s.label, percent: Math.round(s.sum / s.cnt) }))
+      }));
+      renderProgressSvgChart('lobbyMyClassProgressChartContainer', clsPoints, {
+        mode: clsMode,
+        maxVal: pathFilter === 'JLPT' ? 180 : 250,
+        targetVal: targets.targetScore,
+        color: '#4f46e5'
+      });
+      renderSessionAveragePills('lobbyMyClassSessionSummaryContainer', classFiltered);
+
+      syncAllStudentsSessionDropdown('lobbyAllStudentsSessionSelect', classFiltered);
+      const sortAllMode = document.getElementById('lobbyAllStudentsSortSelect')?.value || 'SCORE_DESC';
+      const sesAllSel = document.getElementById('lobbyAllStudentsSessionSelect')?.value || 'FOLLOW';
+      const calcAllMode = document.getElementById('lobbyAllStudentsCalcSelect')?.value || 'AVG';
+      renderClassAllStudentsBarChart('lobbyClassAllStudentsChartContainer', clsName, classFiltered, sortAllMode, sesAllSel === 'FOLLOW' ? clsMode : sesAllSel, calcAllMode);
+
+      const listEl = document.getElementById('lobbyInlineHistoryListContainer');
+      if (listEl) {
+        const revList = myFiltered.slice().reverse();
+        listEl.innerHTML = revList.length === 0
+          ? `<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada riwayat ujian pada filter ini.</div>`
+          : revList.slice(0, 10).map(r => buildStudentHistoryItemCardHtml(r)).join('');
+      }
+    }
+
+    function printCertificateSheet() {
+      window.print();
+    }
+
+    async function downloadCertificateFile() {
+      const targetEl = currentDisplayedResultRecord?.path === 'JLPT'
+        ? document.getElementById('jlptResultCard')
+        : document.getElementById('jftCertificateCard');
+      if (!targetEl || typeof html2canvas !== 'function') {
+        return showAppToast('Library unduh gambar belum siap. Gunakan tombol Cetak / PDF.', 'ERROR');
+      }
+      try {
+        const canvas = await html2canvas(targetEl, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const link = document.createElement('a');
+        link.download = `Sertifikat_${(currentDisplayedResultRecord?.studentName || 'Peserta').replace(/\s+/g, '_')}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (e) {
+        showAppToast('Gagal membuat file gambar sertifikat.', 'ERROR');
       }
     }
 
     // ==================== HELPER PENYIMPANAN, KAMUS RUBY, KELAS & STATUS SERVER ====================
     let learnedRubyDict = {};
     const preloadedAudioBlobMap = new Map();
-
-    // Helper IndexedDB agar data besar (questionBank & examResults lengkap dengan questionDetails) tidak terkena batas 5 MB localStorage
     const RAKU_IDB_NAME = 'RakuTestCbtDB';
-    const RAKU_IDB_STORE = 'kv_store';
+    const RAKU_IDB_STORE = 'large_store';
     let rakuIdbInstance = null;
 
     function openRakuIdb() {
       return new Promise((resolve) => {
-        if (rakuIdbInstance) return resolve(rakuIdbInstance);
-        if (typeof indexedDB === 'undefined') return resolve(null);
         try {
+          if (rakuIdbInstance) return resolve(rakuIdbInstance);
+          if (!('indexedDB' in window)) return resolve(null);
           const req = indexedDB.open(RAKU_IDB_NAME, 1);
           req.onupgradeneeded = (e) => {
             const db = e.target.result;
@@ -3264,50 +3643,16 @@
         localStorage.setItem(STORAGE_KEYS.RULES, JSON.stringify(appRules));
         localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentList));
         localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(managedClasses));
-        // Simpan versi ringkas examResults ke localStorage agar tidak melebihi batas ±5 MB
-        const compactResultsForStorage = examResults.map(r => {
-          if (!r || typeof r !== 'object') return r;
-          const { questionDetails, ...rest } = r;
-          return { ...rest, questionDetails: [] };
-        });
-        localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(compactResultsForStorage));
         localStorage.setItem(STORAGE_KEYS.VOLUMES, JSON.stringify(customVolumesByPath));
         localStorage.setItem(STORAGE_KEYS.PACKETS, JSON.stringify(examPacketCodes));
         localStorage.setItem(STORAGE_KEYS.RUBY_DICT, JSON.stringify(learnedRubyDict));
-      } catch (e) {
-        if (e && (e.name === 'QuotaExceededError' || e.code === 22)) {
-          showAppToast('Penyimpanan lokal (localStorage) penuh! Gunakan URL gambar/audio eksternal (misal Google Drive) dan hindari upload file besar.', 'ERROR');
-        } else {
-          showAppToast('Gagal menyimpan data ke penyimpanan lokal browser.', 'ERROR');
-        }
-      }
+        const slimResults = (examResults || []).map(r => ({
+          ...r,
+          questionDetails: []
+        }));
+        localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(slimResults));
+      } catch (e) {}
       saveLargeDataToIdb();
-    }
-
-    function isGasClientRuntime() {
-      return typeof window !== 'undefined' && window.google && window.google.script && window.google.script.run;
-    }
-
-    function canSyncToServer() {
-      return Boolean(isGasClientRuntime() || (serverUrl && String(serverUrl).trim().startsWith('http')));
-    }
-
-    function updateServerStatusBadge() {
-      const badge = document.getElementById('serverStatusBadge');
-      const syncBar = document.getElementById('lobbyServerSyncBar');
-      isServerConnected = canSyncToServer();
-      if (badge) {
-        if (isServerConnected) {
-          badge.textContent = '● Server Online';
-          badge.className = 'px-2 py-1 rounded-lg text-[11px] font-bold border border-emerald-300 bg-emerald-50 text-emerald-800';
-        } else {
-          badge.textContent = '● Mode Lokal';
-          badge.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-600';
-        }
-      }
-      if (syncBar) {
-        syncBar.classList.toggle('hidden', !isServerConnected);
-      }
     }
 
     function learnRubyPairsFromText(text) {
@@ -3315,708 +3660,10 @@
       const regex = /<ruby>([\u4e00-\u9faf\u3400-\u4dbf々ヶ]+)<rt>([\u3040-\u309f\u30a0-\u30ffー]+)<\/rt><\/ruby>/g;
       let match;
       while ((match = regex.exec(String(text))) !== null) {
-        if (match[1] && match[2]) {
-          learnedRubyDict[match[1]] = match[2];
-        }
-      }
-    }
-
-    function learnRubyPairsFromQuestion(q) {
-      if (!q) return;
-      [q.passage, q.prompt, q.explanation, ...(q.options || [])].forEach(learnRubyPairsFromText);
-    }
-
-    function applyLearnedRubyDictToText(text) {
-      if (!text) return '';
-      const combined = { ...BUILTIN_KANJI_RUBY_DICT, ...learnedRubyDict };
-      const keys = Object.keys(combined).sort((a, b) => b.length - a.length);
-      const protectedTokens = [];
-      let out = String(text).replace(/<ruby>[\s\S]*?<\/ruby>/gi, m => {
-        const idx = protectedTokens.length;
-        protectedTokens.push(m);
-        return `@@RUBY_KEEP_${idx}@@`;
-      });
-
-      keys.forEach(kanji => {
-        if (!out.includes(kanji)) return;
-        const escaped = kanji.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        out = out.replace(new RegExp(escaped, 'g'), () => buildRubyTagWithOkurigana(kanji, combined[kanji]));
-      });
-
-      return out.replace(/@@RUBY_KEEP_(\d+)@@/g, (_, idx) => protectedTokens[Number(idx)] || '');
-    }
-
-    function normalizeQuestionRecordFurigana(q) {
-      if (!q || typeof q !== 'object') return q;
-      return {
-        ...q,
-        path: normalizeExamPath(q.path),
-        section: normalizeSectionId(q.section),
-        passage: normalizeFuriganaMarkup(q.passage || ''),
-        prompt: normalizeFuriganaMarkup(q.prompt || ''),
-        options: Array.isArray(q.options) ? q.options.map(o => normalizeFuriganaMarkup(o)) : ['', '', '', ''],
-        explanation: normalizeFuriganaMarkup(q.explanation || '')
-      };
-    }
-
-    function sanitizeQuestionPromptText(rawPrompt, allowFurigana = true) {
-      const rendered = renderRubyForDisplay(rawPrompt || '');
-      if (allowFurigana) return rendered;
-      return rendered
-        .replace(/<ruby>([\s\S]*?)<rt>[\s\S]*?<\/rt><\/ruby>/gi, '$1')
-        .replace(/<\/?(?:ruby|rt)>/gi, '');
-    }
-
-    function getPathDisplayName(path) {
-      const map = {
-        JFT: 'Tes JFT-Basic',
-        DAILY: 'Latihan Harian',
-        JLPT: 'Simulasi JLPT',
-        KOTOBA: 'Tes Kotoba',
-        KANJI: 'Tes Kanji'
-      };
-      return map[path] || path || 'JFT-Basic';
-    }
-
-    function getSectionLabelById(path, secId) {
-      const norm = normalizeSectionId(secId);
-      if (norm === 'kanji_yomi_imi') return 'Kartu Kanji (Baca & Arti)';
-      const list = PATH_SECTIONS[path] || [];
-      const found = list.find(s => s.id === norm);
-      return found ? found.label : norm;
-    }
-
-    function normalizeClassName(cls) {
-      const trimmed = String(cls || '').trim();
-      if (!trimmed) return '';
-      const existing = managedClasses.find(c => c.toLowerCase() === trimmed.toLowerCase());
-      return existing || trimmed;
-    }
-
-    function getAllAvailableClasses() {
-      const set = new Set(managedClasses.map(c => String(c).trim()).filter(Boolean));
-      studentList.forEach(s => {
-        if (s.className) set.add(String(s.className).trim());
-      });
-      return Array.from(set);
-    }
-
-    function recalculateAbsenNumbers() {
-      const byClass = {};
-      studentList.forEach(st => {
-        const cls = normalizeClassName(st.className) || 'Umum';
-        st.className = cls;
-        if (!byClass[cls]) byClass[cls] = [];
-        byClass[cls].push(st);
-      });
-
-      Object.values(byClass).forEach(group => {
-        group.sort((a, b) => {
-          if (a.customAbsen && b.customAbsen) return (Number(a.absenNo) || 999) - (Number(b.absenNo) || 999);
-          if (a.customAbsen) return -1;
-          if (b.customAbsen) return 1;
-          return String(a.name || '').localeCompare(String(b.name || ''), 'id');
-        });
-        group.forEach((st, idx) => {
-          if (!st.customAbsen || !st.absenNo) st.absenNo = idx + 1;
-        });
-      });
-    }
-
-    function resetClassAbsenToAlphabetical() {
-      studentList.forEach(st => {
-        st.customAbsen = false;
-        st.absenNo = 0;
-      });
-      recalculateAbsenNumbers();
-      saveAllToLocalStorage();
-      renderSenseiStudentsTable();
-      if (canSyncToServer()) pushPartialToServer(['students']);
-      showAppToast('Nomor absen berhasil diurutkan ulang A–Z per kelas.', 'SUCCESS');
-    }
-
-    function updateSingleStudentAbsen(nis, newAbsen) {
-      const st = studentList.find(s => String(s.nis) === String(nis));
-      const num = parseInt(newAbsen, 10);
-      if (!st || isNaN(num) || num < 1) return;
-      st.absenNo = num;
-      st.customAbsen = true;
-      saveAllToLocalStorage();
-      renderSenseiStudentsTable();
-      if (canSyncToServer()) pushPartialToServer(['students']);
-    }
-
-    function syncAllClassDropdowns() {
-      const classes = getAllAvailableClasses();
-      const optsHtml = classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-
-      const regSel = document.getElementById('regClassInput');
-      if (regSel) {
-        const prev = regSel.value;
-        regSel.innerHTML = `<option value="">-- Pilih Kelas --</option>` + optsHtml;
-        if (classes.includes(prev)) regSel.value = prev;
-      }
-
-      const senseiStuSel = document.getElementById('senseiStudentClassInput');
-      if (senseiStuSel) {
-        const prev = senseiStuSel.value;
-        senseiStuSel.innerHTML = `<option value="">-- Pilih Kelas --</option>` + optsHtml;
-        if (classes.includes(prev)) senseiStuSel.value = prev;
-      }
-
-      const filterStuSel = document.getElementById('senseiStudentFilterClass');
-      if (filterStuSel) {
-        const prev = filterStuSel.value || 'ALL';
-        filterStuSel.innerHTML = `<option value="ALL">Semua Kelas</option>` + optsHtml;
-        filterStuSel.value = (prev === 'ALL' || classes.includes(prev)) ? prev : 'ALL';
-      }
-
-      const recapClsSel = document.getElementById('recapFilterClass');
-      if (recapClsSel) {
-        const prev = recapClsSel.value || 'ALL';
-        recapClsSel.innerHTML = `<option value="ALL">Semua Kelas</option>` + optsHtml;
-        recapClsSel.value = (prev === 'ALL' || classes.includes(prev)) ? prev : 'ALL';
-      }
-    }
-
-    function renderManagedClassesBadges() {
-      const container = document.getElementById('senseiManagedClassesList');
-      if (!container) return;
-      const classes = getAllAvailableClasses();
-      container.innerHTML = classes.map(cls => {
-        const count = studentList.filter(s => normalizeClassName(s.className) === cls).length;
-        return `
-          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-950">
-            <span>🏫 ${escapeHtml(cls)}</span>
-            <span class="px-1.5 py-0.5 rounded bg-white text-emerald-800 text-[10px] border border-emerald-200">${count} siswa</span>
-            ${classes.length > 1 ? `<button type="button" onclick="removeManagedClassBySensei('${escapeHtml(cls)}')" class="text-rose-600 hover:text-rose-800 font-black ml-1 cursor-pointer">✕</button>` : ''}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function addManagedClassBySensei() {
-      const inp = document.getElementById('senseiNewClassInput');
-      const name = String(inp?.value || '').trim();
-      if (!name) return showAppToast('Masukkan nama kelas baru terlebih dahulu.', 'ERROR');
-      if (!managedClasses.some(c => c.toLowerCase() === name.toLowerCase())) {
-        managedClasses.push(name);
-      }
-      inp.value = '';
-      saveAllToLocalStorage();
-      syncAllClassDropdowns();
-      renderManagedClassesBadges();
-      if (canSyncToServer()) pushPartialToServer(['classes']);
-      showAppToast(`Kelas "${name}" ditambahkan.`, 'SUCCESS');
-    }
-
-    function removeManagedClassBySensei(clsName) {
-      managedClasses = managedClasses.filter(c => c !== clsName);
-      if (managedClasses.length === 0) managedClasses = ['Kelas A'];
-      saveAllToLocalStorage();
-      syncAllClassDropdowns();
-      renderManagedClassesBadges();
-      if (canSyncToServer()) pushPartialToServer(['classes']);
-    }
-
-    function getClassEvaluationTargets(className) {
-      const defaultScore = Number(appRules.classTargetAvgJft) || 200;
-      const defaultPass = Number(appRules.classTargetPassRate) || 80;
-      if (className && appRules.classTargetsByClass && appRules.classTargetsByClass[className]) {
-        const custom = appRules.classTargetsByClass[className];
-        return {
-          targetScore: Number(custom.targetScore) > 0 ? Number(custom.targetScore) : defaultScore,
-          targetPassRate: Number(custom.targetPassRate) > 0 ? Number(custom.targetPassRate) : defaultPass
-        };
-      }
-      return { targetScore: defaultScore, targetPassRate: defaultPass };
-    }
-
-    // ==================== NAVIGASI VIEW, HEADER & FURIGANA ====================
-    function switchMainView(viewId) {
-      ['viewLobby', 'viewExam', 'viewResult', 'viewSensei'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', id !== viewId);
-      });
-
-      const isExam = viewId === 'viewExam';
-      document.getElementById('headerNormalMode')?.classList.toggle('hidden', isExam);
-      document.getElementById('headerCompactExamMode')?.classList.toggle('hidden', !isExam);
-      document.getElementById('examBottomNavBar')?.classList.toggle('hidden', !isExam);
-
-      if (!isExam) {
-        const bubble = document.getElementById('floatingTimerBubble');
-        if (bubble) bubble.classList.add('hidden', 'opacity-0');
-      }
-      applyFuriganaVisibility();
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
-
-    function applyFuriganaVisibility() {
-      document.body.classList.toggle('hide-furigana', !furiganaVisible);
-      const stateStr = furiganaVisible ? 'ON' : 'OFF';
-      const lbl = document.getElementById('furiganaStateLabel');
-      const lock = document.getElementById('furiganaLockIcon');
-      const compTxt = document.getElementById('compactFuriganaText');
-      const compLock = document.getElementById('compactFuriganaLock');
-
-      if (lbl) lbl.textContent = stateStr;
-      if (lock) lock.textContent = activeExam ? '🔒' : '🔓';
-      if (compTxt) compTxt.textContent = stateStr;
-      if (compLock) compLock.textContent = '🔒';
-
-      document.querySelectorAll('.resultFuriganaStateText, .reviewFuriganaStateText').forEach(el => {
-        el.textContent = stateStr;
-      });
-    }
-
-    function toggleFurigana() {
-      if (activeExam && activeExam.status === 'RUNNING') {
-        return showAppToast('Tampilan Furigana dikunci sesuai aturan jalur ujian dari Sensei.', 'INFO');
-      }
-      furiganaVisible = !furiganaVisible;
-      applyFuriganaVisibility();
-    }
-
-    function handleViewportScroll() {
-      if (!activeExam || activeExam.status !== 'RUNNING') return;
-      const bubble = document.getElementById('floatingTimerBubble');
-      if (!bubble) return;
-      const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-      if (scrollY > 45) {
-        bubble.classList.remove('hidden');
-        requestAnimationFrame(() => bubble.classList.remove('opacity-0'));
-      } else {
-        bubble.classList.add('opacity-0');
-        bubble.classList.add('hidden');
-      }
-    }
-    window.addEventListener('scroll', handleViewportScroll, { passive: true });
-    function switchStudentAuthTab(tab) {
-      const isLogin = tab === 'LOGIN';
-      if (!isLogin) {
-        syncAllClassDropdowns();
-      }
-      document.getElementById('studentLoginPanel')?.classList.toggle('hidden', !isLogin);
-      document.getElementById('studentRegisterPanel')?.classList.toggle('hidden', isLogin);
-
-      const btnLogin = document.getElementById('tabBtnStudentLogin');
-      const btnReg = document.getElementById('tabBtnStudentRegister');
-      if (btnLogin) {
-        btnLogin.className = isLogin
-          ? 'py-2 rounded-lg bg-white text-slate-900 shadow-xs text-xs font-extrabold transition cursor-pointer'
-          : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition cursor-pointer';
-      }
-      if (btnReg) {
-        btnReg.className = !isLogin
-          ? 'py-2 rounded-lg bg-white text-slate-900 shadow-xs text-xs font-extrabold transition cursor-pointer'
-          : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition cursor-pointer';
-      }
-    }
-
-    function checkAndShowAutoSaveBanner() {
-      const banner = document.getElementById('autoSaveResumeBanner');
-      const desc = document.getElementById('autoSaveResumeDesc');
-      if (!banner) return;
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
-        if (!raw || !activeStudent) {
-          banner.classList.add('hidden');
-          return;
-        }
-        const saved = JSON.parse(raw);
-        if (!saved || saved.status !== 'RUNNING' || String(saved.studentNis || '') !== String(activeStudent.nis || '')) {
-          banner.classList.add('hidden');
-          return;
-        }
-        if (desc) {
-          const answeredCount = Object.keys(saved.answers || {}).length;
-          desc.textContent = `${getPathDisplayName(saved.path)} (${saved.packetCode || '-'}) • ${answeredCount} soal terjawab`;
-        }
-        banner.classList.remove('hidden');
-      } catch (e) {
-        banner.classList.add('hidden');
-      }
-    }
-
-    function resumeAutoSavedExam() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_EXAM);
-        if (!raw) return showAppToast('Tidak ada data ujian tersimpan.', 'INFO');
-        const saved = JSON.parse(raw);
-        if (!saved || !Array.isArray(saved.slides) || saved.slides.length === 0) {
-          discardAutoSavedExam();
-          return showAppToast('Data ujian tersimpan tidak lengkap.', 'ERROR');
-        }
-        activeExam = saved;
-        document.getElementById('autoSaveResumeBanner')?.classList.add('hidden');
-        document.getElementById('compactExamTitle').textContent = `${getPathDisplayName(activeExam.path)} (${activeExam.packetCode || '-'})`;
-        if (activeStudent) {
-          document.getElementById('compactStudentInfo').textContent = `${activeStudent.name} (${activeStudent.nis})`;
-        }
-        document.getElementById('oneWayBadge')?.classList.toggle('hidden', !activeExam.oneWay);
-        switchMainView('viewExam');
-        renderCurrentExamSlide();
-        startExamCountdownTimer();
-        showAppToast('Ujian dilanjutkan dari Auto-Save.', 'SUCCESS');
-      } catch (e) {
-        showAppToast('Gagal melanjutkan ujian dari Auto-Save.', 'ERROR');
-      }
-    }
-
-    function discardAutoSavedExam() {
-      try {
-        localStorage.removeItem(STORAGE_KEYS.AUTOSAVE_EXAM);
-      } catch (e) {}
-      document.getElementById('autoSaveResumeBanner')?.classList.add('hidden');
-      showAppToast('Data Auto-Save ujian dihapus.', 'INFO');
-    }
-
-    async function loginStudentAccount() {
-      const nis = String(document.getElementById('loginNisInput')?.value || '').trim();
-      if (!nis) {
-        return showAppToast('Masukkan NIS Anda terlebih dahulu.', 'ERROR');
-      }
-
-      let found = studentList.find(s => String(s.nis).trim() === nis);
-      if (!found && canSyncToServer()) {
-        showAppToast('Mencari akun siswa di server...', 'INFO');
-        await pullAllFromServer(false);
-        found = studentList.find(s => String(s.nis).trim() === nis);
-      }
-
-      if (!found) {
-        return showAppToast(`Akun dengan NIS "${nis}" tidak ditemukan. Silakan daftar akun baru atau hubungi Sensei.`, 'ERROR');
-      }
-      if (String(found.status || 'AKTIF').toUpperCase() === 'NONAKTIF') {
-        return showAppToast('Akun siswa ini sedang dinonaktifkan oleh Sensei.', 'ERROR');
-      }
-
-      setActiveStudentAccount(found);
-      showAppToast(`Selamat datang, ${found.name}!`, 'SUCCESS');
-    }
-
-    function registerNewStudentAccount() {
-      const name = String(document.getElementById('regNameInput')?.value || '').trim();
-      const dob = String(document.getElementById('regDobInput')?.value || '').trim();
-      const nis = String(document.getElementById('regNisInput')?.value || '').trim();
-      const className = normalizeClassName(document.getElementById('regClassInput')?.value || '');
-
-      if (!name || !nis || !className) {
-        return showAppToast('Nama Lengkap, NIS, dan Kelas wajib diisi.', 'ERROR');
-      }
-      if (studentList.some(s => String(s.nis).trim() === nis)) {
-        return showAppToast(`NIS "${nis}" sudah terdaftar. Silakan gunakan tab Masuk Akun.`, 'ERROR');
-      }
-
-      const newStudent = {
-        absenNo: 0,
-        customAbsen: false,
-        nis,
-        name,
-        dob: dob || '2005-01-01',
-        className,
-        photoUrl: '',
-        status: 'AKTIF'
-      };
-      studentList.push(newStudent);
-      recalculateAbsenNumbers();
-      saveAllToLocalStorage();
-      if (canSyncToServer()) pushPartialToServer(['students']);
-
-      setActiveStudentAccount(newStudent);
-      showAppToast(`Akun berhasil dibuat! Selamat datang, ${newStudent.name}.`, 'SUCCESS');
-    }
-
-    function setActiveStudentAccount(student) {
-      activeStudent = student;
-      try { localStorage.setItem(STORAGE_KEYS.ACTIVE_NIS, student.nis); } catch (e) {}
-
-      document.getElementById('studentAuthFormsWrap')?.classList.add('hidden');
-      document.getElementById('loggedInStudentCard')?.classList.remove('hidden');
-      document.getElementById('studentDashboardGuestNotice')?.classList.add('hidden');
-      document.getElementById('studentDashboardActivePanels')?.classList.remove('hidden');
-
-      const badge = document.getElementById('activeStudentBadge');
-      const hdrName = document.getElementById('headerStudentName');
-      if (badge) { badge.classList.remove('hidden'); badge.classList.add('flex'); }
-      if (hdrName) hdrName.textContent = student.name;
-
-      document.getElementById('profileStudentName').textContent = student.name;
-      document.getElementById('profileStudentNis').textContent = student.nis;
-      document.getElementById('profileStudentClass').textContent = student.className;
-      document.getElementById('profileStudentDob').textContent = student.dob || '-';
-      document.getElementById('profileStudentAbsen').textContent = `#${student.absenNo || '-'}`;
-
-      checkAndShowAutoSaveBanner();
-      renderStudentLobbyDashboard();
-    }
-
-    function logoutStudentAccount() {
-      activeStudent = null;
-      try { localStorage.removeItem(STORAGE_KEYS.ACTIVE_NIS); } catch (e) {}
-
-      document.getElementById('studentAuthFormsWrap')?.classList.remove('hidden');
-      document.getElementById('loggedInStudentCard')?.classList.add('hidden');
-      document.getElementById('studentDashboardGuestNotice')?.classList.remove('hidden');
-      document.getElementById('studentDashboardActivePanels')?.classList.add('hidden');
-
-      const badge = document.getElementById('activeStudentBadge');
-      if (badge) { badge.classList.add('hidden'); badge.classList.remove('flex'); }
-      showAppToast('Anda telah keluar dari akun siswa.', 'INFO');
-    }
-
-    function resetStudentLobbyFilters() {
-      const p = document.getElementById('lobbyFilterPathSelect');
-      const f = document.getElementById('lobbyFilterDateFrom');
-      const t = document.getElementById('lobbyFilterDateTo');
-      if (p) p.value = 'ALL';
-      if (f) f.value = '';
-      if (t) t.value = '';
-      renderStudentLobbyDashboard();
-    }
-
-    function renderStudentLobbyDashboard() {
-      if (!activeStudent) return;
-      const pathFilter = document.getElementById('lobbyFilterPathSelect')?.value || 'ALL';
-      const dateFrom = document.getElementById('lobbyFilterDateFrom')?.value || '';
-      const dateTo = document.getElementById('lobbyFilterDateTo')?.value || '';
-      const clsName = normalizeClassName(activeStudent.className) || 'Kelas A';
-
-      const myAll = examResults.filter(r => String(r.nis) === String(activeStudent.nis));
-      const badge = document.getElementById('profileHistoryCountBadge');
-      if (badge) badge.textContent = `${myAll.length} Ujian`;
-
-      const matchFilter = (r) => {
-        if (pathFilter !== 'ALL' && r.path !== pathFilter) return false;
-        const dStr = String(r.date || '').slice(0, 10);
-        if (dateFrom && dStr < dateFrom) return false;
-        if (dateTo && dStr > dateTo) return false;
-        return true;
-      };
-
-      const myFiltered = myAll.filter(matchFilter);
-      const classFiltered = examResults.filter(r => normalizeClassName(r.className) === clsName && matchFilter(r));
-
-      const targets = getClassEvaluationTargets(clsName);
-      const tName = document.getElementById('lobbyTargetClassNameLabel');
-      const tScore = document.getElementById('lobbyReadOnlyTargetScore');
-      const tPass = document.getElementById('lobbyReadOnlyTargetPassRate');
-      const cTitle = document.getElementById('lobbyMyClassTitleBadge');
-      const cPill = document.getElementById('lobbyMyClassNamePill');
-      if (tName) tName.textContent = clsName;
-      if (tScore) tScore.textContent = targets.targetScore;
-      if (tPass) tPass.textContent = `${targets.targetPassRate}%`;
-      if (cTitle) cTitle.textContent = clsName;
-      if (cPill) cPill.textContent = clsName;
-
-      const statTotal = document.getElementById('lobbyInlineStatTotal');
-      const statPassed = document.getElementById('lobbyInlineStatPassed');
-      const statBest = document.getElementById('lobbyInlineStatBest');
-      if (statTotal) statTotal.textContent = myFiltered.length;
-      if (statPassed) statPassed.textContent = myFiltered.filter(r => r.passed).length;
-      if (statBest) {
-        statBest.textContent = myFiltered.length > 0
-          ? Math.max(...myFiltered.map(r => Number(r.totalScore) || 0))
-          : '-';
-      }
-
-      syncChartModeDropdownForPath('lobbyMyChartModeSelect', pathFilter, myFiltered);
-      syncChartModeDropdownForPath('lobbyClassChartModeSelect', pathFilter, classFiltered);
-
-      const myMode = document.getElementById('lobbyMyChartModeSelect')?.value || 'FINAL';
-      const myPoints = myFiltered.map(r => ({
-        label: String(r.date || '').slice(5, 10),
-        subLabel: r.packetCode || r.path,
-        value: Number(r.totalScore) || 0,
-        sections: (r.sectionBreakdown || []).map(sb => ({
-          sectionId: sb.sectionId,
-          label: sb.label,
-          percent: Number(sb.percent) || 0
-        }))
-      }));
-      renderProgressSvgChart('lobbyMyProgressChartContainer', myPoints, {
-        mode: myMode,
-        maxVal: pathFilter === 'JLPT' ? 180 : 250,
-        targetVal: targets.targetScore,
-        color: '#059669'
-      });
-      renderSessionAveragePills('lobbyMySessionSummaryContainer', myFiltered);
-
-      // Hitung & tampilkan Badge Sesi Terlemah Otomatis untuk siswa
-      const weakBadge = document.getElementById('lobbyWeakestSessionBadge');
-      if (weakBadge) {
-        const secTotals = {};
-        myFiltered.forEach(r => {
-          (r.sectionBreakdown || []).forEach(sb => {
-            const cleanName = String(sb.label || sb.sectionId).replace(/^\d+\.\s*/, '').trim();
-            if (!secTotals[cleanName]) secTotals[cleanName] = { name: cleanName, sum: 0, cnt: 0 };
-            secTotals[cleanName].sum += Number(sb.percent) || 0;
-            secTotals[cleanName].cnt += 1;
-          });
-        });
-        const secList = Object.values(secTotals).map(x => ({ name: x.name, avg: Math.round(x.sum / x.cnt) }));
-        if (secList.length > 0) {
-          secList.sort((a, b) => a.avg - b.avg);
-          const weakest = secList[0];
-          document.getElementById('lobbyWeakestSessionName').textContent = weakest.name;
-          document.getElementById('lobbyWeakestSessionPct').textContent = `Rata-rata ${weakest.avg}%`;
-          document.getElementById('lobbyWeakestSessionAdvice').textContent = weakest.avg < 60
-            ? 'Prioritas utama: ulangi pembahasan soal salah pada sesi ini dan kerjakan latihan tambahan.'
-            : (weakest.avg < 80 ? 'Sudah cukup baik! Sedikit latihan lagi pada sesi ini akan mendongkrak skor akhir Anda.' : 'Pertahankan performa! Anda sudah kuat di hampir seluruh sesi.');
-          weakBadge.classList.remove('hidden');
-        } else {
-          weakBadge.classList.add('hidden');
-        }
-      }
-
-      const classMode = document.getElementById('lobbyClassChartModeSelect')?.value || 'FINAL';
-      const byDate = {};
-      classFiltered.forEach(r => {
-        const dKey = String(r.date || '').slice(0, 10);
-        if (!byDate[dKey]) byDate[dKey] = { date: dKey, scores: [], secMap: {} };
-        byDate[dKey].scores.push(Number(r.totalScore) || 0);
-        (r.sectionBreakdown || []).forEach(sb => {
-          if (!byDate[dKey].secMap[sb.sectionId]) {
-            byDate[dKey].secMap[sb.sectionId] = { sectionId: sb.sectionId, label: sb.label, sum: 0, cnt: 0 };
-          }
-          byDate[dKey].secMap[sb.sectionId].sum += Number(sb.percent) || 0;
-          byDate[dKey].secMap[sb.sectionId].cnt += 1;
-        });
-      });
-      const classPoints = Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date)).map(g => ({
-        label: g.date.slice(5, 10),
-        subLabel: `${g.scores.length} ujian`,
-        value: Math.round(g.scores.reduce((a, b) => a + b, 0) / g.scores.length),
-        sections: Object.values(g.secMap).map(s => ({
-          sectionId: s.sectionId,
-          label: s.label,
-          percent: Math.round(s.sum / s.cnt)
-        }))
-      }));
-      renderProgressSvgChart('lobbyMyClassProgressChartContainer', classPoints, {
-        mode: classMode,
-        maxVal: pathFilter === 'JLPT' ? 180 : 250,
-        targetVal: targets.targetScore,
-        color: '#2563eb'
-      });
-      renderSessionAveragePills('lobbyMyClassSessionSummaryContainer', classFiltered);
-
-      syncAllStudentsSessionDropdown('lobbyAllStudentsSessionSelect', classFiltered);
-      const sortAllMode = document.getElementById('lobbyAllStudentsSortSelect')?.value || 'SCORE_DESC';
-      const sesAllSel = document.getElementById('lobbyAllStudentsSessionSelect')?.value || 'FOLLOW';
-      const calcAllMode = document.getElementById('lobbyAllStudentsCalcSelect')?.value || 'AVG';
-      const effectiveAllMode = sesAllSel === 'FOLLOW' ? classMode : sesAllSel;
-      renderClassAllStudentsBarChart('lobbyClassAllStudentsChartContainer', clsName, classFiltered, sortAllMode, effectiveAllMode, calcAllMode);
-      // Render Leaderboard Top 5 Kelas jika diaktifkan oleh Sensei
-      const lbCard = document.getElementById('lobbyLeaderboardCard');
-      const lbList = document.getElementById('lobbyLeaderboardList');
-      const lbBadge = document.getElementById('lobbyLeaderboardClassBadge');
-      if (lbCard && lbList) {
-        if (appRules.showLeaderboardToStudents) {
-          lbCard.classList.remove('hidden');
-          if (lbBadge) lbBadge.textContent = clsName;
-          const parseDur = (durStr) => {
-            if (!durStr) return 999999;
-            const mMatch = String(durStr).match(/(\d+)\s*m/i);
-            const sMatch = String(durStr).match(/(\d+)\s*s/i);
-            const t = (mMatch ? parseInt(mMatch[1], 10) : 0) * 60 + (sMatch ? parseInt(sMatch[1], 10) : 0);
-            return t > 0 ? t : 999999;
-          };
-          const isRemedialRec = (r) => {
-            const code = String(r?.packetCode || '').trim().toUpperCase();
-            const vol = String(r?.volume || '').trim().toUpperCase();
-            return code.startsWith('REMEDIAL-') || code.startsWith('REMIDIAL-') || vol.startsWith('REMIDIAL-');
-          };
-          const groupByNis = new Map();
-          classFiltered.forEach(r => {
-            const k = String(r.nis || '').trim();
-            if (!k) return;
-            if (!groupByNis.has(k)) groupByNis.set(k, []);
-            groupByNis.get(k).push(r);
-          });
-          const rankedStudents = Array.from(groupByNis.values()).map(list => {
-            const sample = list[0];
-            const avgScore = Math.round(list.reduce((a, r) => a + (Number(r.totalScore) || 0), 0) / list.length);
-            const avgDurSec = Math.round(list.reduce((a, r) => a + parseDur(r.durationStr), 0) / list.length);
-            const hasRemedial = list.some(isRemedialRec);
-            return {
-              studentName: sample.studentName || 'Siswa',
-              absenNo: Number(sample.absenNo) || 999,
-              avgScore,
-              avgDurSec,
-              examCount: list.length,
-              hasRemedial
-            };
-          });
-          const regRanked = rankedStudents.filter(x => !x.hasRemedial).sort((a, b) => {
-            if (b.avgScore !== a.avgScore) return b.avgScore - a.avgScore;
-            if (a.avgDurSec !== b.avgDurSec) return a.avgDurSec - b.avgDurSec;
-            return a.absenNo - b.absenNo;
-          });
-          // Terapkan dense ranking: nomor sama jika nilai & waktu sama, urutan berikutnya tetap 1,2,3,4,5 tanpa lompat
-          regRanked.forEach((it, idx) => {
-            if (idx === 0) {
-              it.rankNo = 1;
-            } else if (it.avgScore === regRanked[idx - 1].avgScore && it.avgDurSec === regRanked[idx - 1].avgDurSec) {
-              it.rankNo = regRanked[idx - 1].rankNo;
-            } else {
-              it.rankNo = regRanked[idx - 1].rankNo + 1;
-            }
-          });
-          const lastRegRank = regRanked.length > 0 ? regRanked[regRanked.length - 1].rankNo : 0;
-          const remRanked = rankedStudents.filter(x => x.hasRemedial).sort((a, b) => {
-            if (b.avgScore !== a.avgScore) return b.avgScore - a.avgScore;
-            if (a.avgDurSec !== b.avgDurSec) return a.avgDurSec - b.avgDurSec;
-            return a.absenNo - b.absenNo;
-          });
-          remRanked.forEach((it, idx) => {
-            if (idx === 0) {
-              it.rankNo = lastRegRank + 1;
-            } else if (it.avgScore === remRanked[idx - 1].avgScore && it.avgDurSec === remRanked[idx - 1].avgDurSec) {
-              it.rankNo = remRanked[idx - 1].rankNo;
-            } else {
-              it.rankNo = remRanked[idx - 1].rankNo + 1;
-            }
-          });
-          const allRankedForLb = [...regRanked, ...remRanked];
-          let top5 = allRankedForLb.slice(0, 5);
-          if (allRankedForLb.length > 5 && top5.length === 5) {
-            const fifthRankNo = top5[4].rankNo;
-            for (let i = 5; i < allRankedForLb.length; i++) {
-              if (allRankedForLb[i].rankNo === fifthRankNo) {
-                top5.push(allRankedForLb[i]);
-              } else {
-                break;
-              }
-            }
-          }
-
-          lbList.innerHTML = top5.length === 0
-            ? `<div class="text-[11px] text-slate-500 italic">Belum ada data skor kelas pada filter ini.</div>`
-            : top5.map((r) => `
-              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-amber-200">
-                <div class="flex items-center gap-2 min-w-0">
-              <div id="qFormImagePreviewWrap" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div class="text-[10px] font-extrabold text-slate-500">🖼️ Pratinjau Gambar Soal:</div>
-                <img id="qFormImagePreviewImg" src="" referrerpolicy="no-referrer" alt="Pratinjau Gambar" class="max-h-40 rounded-lg border border-slate-200 object-contain bg-white" />
-                <div id="qFormImageErrorBox" class="hidden p-2 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-800">
-                  Gambar Drive gagal dimuat di pratinjau. Pastikan akses berbagi file disetel ke <strong>"Siapa saja yang memiliki link" (Viewer)</strong>.
-                  <a id="qFormImageDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="underline font-bold ml-1">Buka link ↗</a>
-                </div>
-              </div>
-            `).join('');
-        } else {
-          lbCard.classList.add('hidden');
-        }
-      }
-
-      const listContainer = document.getElementById('lobbyInlineHistoryListContainer');
-      if (listContainer) {
-        if (myFiltered.length === 0) {
-          listContainer.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">Belum ada riwayat ujian pada filter ini.</div>`;
-        } else {
-          listContainer.innerHTML = myFiltered.slice().reverse().map(r => buildStudentHistoryItemCardHtml(r)).join('');
+        const kanji = String(match[1] || '').trim();
+        const kana = String(match[2] || '').trim();
+        if (kanji && kana && !learnedRubyDict[kanji]) {
+          learnedRubyDict[kanji] = kana;
         }
       }
     }
