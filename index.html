@@ -2229,247 +2229,191 @@
               <p class="text-[11px] text-slate-500">Pilih Kelas agar daftar Siswa dan Kode Paket menyesuaikan otomatis.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="resetRecapFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                ↺ Reset Filter
+              </button>
               <button id="toggleTab4ContentBtn" type="button" onclick="toggleTab4RecapVisibility()" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
                 👁️ Tampilkan Grafik & Rekap
               </button>
-              <button type="button" onclick="resetRecapFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer">
-                ↺ Reset Filter
-              </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Dari Tanggal</label>
-              <input id="recapFilterDateFrom" type="date" onchange="renderSenseiRecapAndCharts()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Sampai Tanggal</label>
-              <input id="recapFilterDateTo" type="date" onchange="renderSenseiRecapAndCharts()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kelas</label>
-              <select id="recapFilterClass" onchange="onRecapClassFilterChange()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-extrabold text-slate-900">
-                <option value="ALL">Semua Kelas</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Jalur Ujian</label>
-              <select id="recapFilterPath" onchange="onRecapPathFilterChange()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
-                <option value="ALL">Semua Jalur</option>
-                <option value="JFT">Tes JFT-Basic</option>
-                <option value="DAILY">Latihan Harian</option>
-                <option value="JLPT">Simulasi JLPT</option>
-                <option value="KOTOBA">Tes Kotoba</option>
-                <option value="KANJI">Tes Kanji</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kode Paket</label>
-              <select id="recapFilterPacket" onchange="renderSenseiRecapAndCharts()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-mono font-bold">
-                <option value="ALL">Semua Kode</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Siswa</label>
-              <select id="recapFilterStudent" onchange="renderSenseiRecapAndCharts()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
-                <option value="ALL">Semua Siswa</option>
-              </select>
-            </div>
+          <div id="senseiTab4LazyPlaceholder" class="p-5 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500 text-center">
+            Grafik, analisis soal salah, dan tabel rekap disembunyikan sementara agar perpindahan tab cepat. Klik <strong>👁️ Tampilkan Grafik & Rekap</strong> untuk memuat data.
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-[11px] text-slate-500 font-bold">Total Data Ujian</div>
-              <div id="recapStatCount" class="text-lg font-black text-slate-900 mt-0.5">0 Ujian</div>
-            </div>
-            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div class="text-[11px] text-emerald-800 font-bold">Tingkat Kelulusan</div>
-              <div id="recapStatPassRate" class="text-lg font-black text-emerald-900 mt-0.5">0%</div>
-            </div>
-            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
-              <div class="text-[11px] text-indigo-800 font-bold">Rata-Rata Skor</div>
-              <div id="recapStatAvgScore" class="text-lg font-black text-indigo-900 mt-0.5">0</div>
-            </div>
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <div class="text-[11px] text-amber-800 font-bold">Lulus / Tidak Lulus</div>
-              <div id="recapStatPassFail" class="text-lg font-black text-amber-950 mt-0.5">0 / 0</div>
-            </div>
-          </div>
-        </div>
-
-        <div id="senseiTab4LazyPlaceholder" class="p-6 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-xs text-slate-500 shadow-xs">
-          Grafik evaluasi, analisis soal salah, dan tabel rekap disembunyikan agar perpindahan ke <strong>Tab 4</strong> instan. Klik <strong>👁️ Tampilkan Grafik &amp; Rekap</strong> di atas untuk memuatnya.
-        </div>
-
-        <div id="senseiTab4HeavyContent" class="hidden space-y-5">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div id="senseiStudentChartCard" class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-extrabold text-slate-900">📈 Grafik Perkembangan Siswa (Skor Akhir & Per Sesi)</h3>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <select id="senseiStudentChartModeSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-800 cursor-pointer">
-                  <option value="FINAL">Tampilan: Skor Akhir</option>
-                  <option value="ALL_SESSIONS">Tampilan: Semua Sesi</option>
-                  <option value="SEC:moji_goi">Sesi: Moji-Goi</option>
-                  <option value="SEC:kaiwa_hyougen">Sesi: Kaiwa-Hyougen</option>
-                  <option value="SEC:choukai">Sesi: Choukai</option>
-                  <option value="SEC:dokkai">Sesi: Dokkai</option>
-                  <option value="SEC:kanji_yomi">Sesi: Yomikata (Kanji)</option>
-                  <option value="SEC:kanji_imi">Sesi: Arti Kanji</option>
+          <div id="senseiTab4HeavyContent" class="hidden space-y-5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Dari Tanggal</label>
+                <input id="recapFilterDateFrom" type="date" onchange="renderSenseiRecapAndCharts()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Sampai Tanggal</label>
+                <input id="recapFilterDateTo" type="date" onchange="renderSenseiRecapAndCharts()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kelas</label>
+                <select id="recapFilterClass" onchange="onRecapClassFilterChange()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
+                  <option value="ALL">Semua Kelas</option>
                 </select>
-                <button type="button" onclick="exportChartAsImageOrPdf('senseiStudentChartCard', 'Grafik_Perkembangan_Siswa', 'PDF')" title="Cetak / Simpan Dokumen Laporan ke PDF (A4)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-200 text-xs font-extrabold cursor-pointer">
-                  📄 PDF
-                </button>
-                <button type="button" onclick="toggleChartFullScreen('senseiStudentChartCard', this)" title="Tampilan Full Screen (Proyektor)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-800 text-slate-800 hover:text-white border border-slate-300 text-xs font-extrabold cursor-pointer">
-                  ⛶ Full Screen
-                </button>
-                <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden text-xs font-extrabold">
-                  <button type="button" onclick="adjustChartZoom('senseiStudentChartContainer', -0.2)" class="px-2 py-1 hover:bg-slate-100 text-slate-700 cursor-pointer" title="Perkecil Grafik">🔍−</button>
-                  <button type="button" onclick="resetChartZoom('senseiStudentChartContainer')" id="zoomLabel_senseiStudentChartContainer" class="px-2 py-1 hover:bg-slate-100 text-slate-900 font-mono border-x border-slate-200 cursor-pointer" title="Reset Zoom 100%">100%</button>
-                  <button type="button" onclick="adjustChartZoom('senseiStudentChartContainer', 0.2)" class="px-2 py-1 hover:bg-slate-100 text-slate-700 cursor-pointer" title="Perbesar Grafik">🔍+</button>
-                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Jalur Ujian</label>
+                <select id="recapFilterPath" onchange="onRecapPathFilterChange()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
+                  <option value="ALL">Semua Jalur</option>
+                  <option value="JFT">Tes JFT-Basic</option>
+                  <option value="DAILY">Latihan Harian</option>
+                  <option value="JLPT">Simulasi JLPT</option>
+                  <option value="KOTOBA">Tes Kotoba</option>
+                  <option value="KANJI">Tes Kanji</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kode Paket</label>
+                <select id="recapFilterPacket" onchange="renderSenseiRecapAndCharts()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
+                  <option value="ALL">Semua Kode</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Siswa</label>
+                <select id="recapFilterStudent" onchange="renderSenseiRecapAndCharts()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
+                  <option value="ALL">Semua Siswa</option>
+                </select>
               </div>
             </div>
-            <div class="w-full overflow-x-auto overflow-y-auto max-h-[360px] bg-slate-50 rounded-xl border border-slate-200 p-3">
-              <div id="senseiStudentChartContainer" class="min-h-[205px] flex items-center justify-center origin-top-left transition-all duration-200"></div>
-            </div>
-            <div id="senseiStudentSessionSummary"></div>
-          </div>
-          <div id="senseiClassChartCard" class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-extrabold text-slate-900">🏫 Grafik Rata-Rata Kelas & Per Sesi vs Target</h3>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <select id="senseiClassChartModeSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-indigo-300 bg-indigo-50/70 px-2.5 py-1 text-xs font-extrabold text-indigo-950 cursor-pointer">
-                  <option value="FINAL">Tampilan: Skor Akhir</option>
-                  <option value="ALL_SESSIONS">Tampilan: Semua Sesi</option>
-                  <option value="SEC:moji_goi">Sesi: Moji-Goi</option>
-                  <option value="SEC:kaiwa_hyougen">Sesi: Kaiwa-Hyougen</option>
-                  <option value="SEC:choukai">Sesi: Choukai</option>
-                  <option value="SEC:dokkai">Sesi: Dokkai</option>
-                  <option value="SEC:kanji_yomi">Sesi: Yomikata (Kanji)</option>
-                  <option value="SEC:kanji_imi">Sesi: Arti Kanji</option>
-                </select>
-                <button type="button" onclick="exportChartAsImageOrPdf('senseiClassChartCard', 'Grafik_RataRata_Kelas', 'PDF')" title="Cetak / Simpan Dokumen Laporan ke PDF (A4)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-200 text-xs font-extrabold cursor-pointer">
-                  📄 PDF
-                </button>
-                <button type="button" onclick="toggleChartFullScreen('senseiClassChartCard', this)" title="Tampilan Full Screen (Proyektor)" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-700 text-indigo-900 hover:text-white border border-indigo-300 text-xs font-extrabold cursor-pointer">
-                  ⛶ Full Screen
-                </button>
-                <div class="inline-flex items-center rounded-lg border border-indigo-300 bg-white overflow-hidden text-xs font-extrabold">
-                  <button type="button" onclick="adjustChartZoom('senseiClassChartContainer', -0.2)" class="px-2 py-1 hover:bg-indigo-50 text-indigo-900 cursor-pointer" title="Perkecil Grafik">🔍−</button>
-                  <button type="button" onclick="resetChartZoom('senseiClassChartContainer')" id="zoomLabel_senseiClassChartContainer" class="px-2 py-1 hover:bg-indigo-50 text-indigo-950 font-mono border-x border-indigo-200 cursor-pointer" title="Reset Zoom 100%">100%</button>
-                  <button type="button" onclick="adjustChartZoom('senseiClassChartContainer', 0.2)" class="px-2 py-1 hover:bg-indigo-50 text-indigo-900 cursor-pointer" title="Perbesar Grafik">🔍+</button>
-                </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-[11px] font-bold text-slate-500">Total Submisi</div>
+                <div id="recapStatCount" class="text-lg font-black text-slate-900 mt-0.5">0 Ujian</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="text-[11px] font-bold text-emerald-700">Persentase Lulus</div>
+                <div id="recapStatPassRate" class="text-lg font-black text-emerald-800 mt-0.5">0%</div>
+              </div>
+              <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+                <div class="text-[11px] font-bold text-indigo-700">Rata-Rata Skor</div>
+                <div id="recapStatAvgScore" class="text-lg font-black text-indigo-800 mt-0.5">0</div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                <div class="text-[11px] font-bold text-amber-800">Lulus / Tidak</div>
+                <div id="recapStatPassFail" class="text-lg font-black text-amber-950 mt-0.5">0 / 0</div>
               </div>
             </div>
-            <div class="w-full overflow-x-auto overflow-y-auto max-h-[360px] bg-slate-50 rounded-xl border border-slate-200 p-3">
-              <div id="senseiClassChartContainer" class="min-h-[205px] flex items-center justify-center origin-top-left transition-all duration-200"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div id="senseiStudentChartCard" class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="text-xs font-extrabold text-slate-900">📈 Grafik Perkembangan Individu / Filter</h4>
+                  <select id="senseiStudentChartModeSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-bold">
+                    <option value="FINAL">Tampilan: Skor Akhir</option>
+                    <option value="ALL_SESSIONS">Tampilan: Semua Sesi</option>
+                  </select>
+                </div>
+                <div id="senseiStudentChartContainer" class="min-h-[190px] flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-2.5 overflow-x-auto"></div>
+                <div id="senseiStudentSessionSummary"></div>
+              </div>
+
+              <div id="senseiClassChartCard" class="p-4 rounded-2xl bg-white border border-emerald-200 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="text-xs font-extrabold text-emerald-950">🏫 Grafik Rata-Rata Kelas</h4>
+                  <select id="senseiClassChartModeSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-emerald-300 bg-emerald-50/70 px-2 py-1 text-[11px] font-bold text-emerald-950">
+                    <option value="FINAL">Tampilan: Skor Akhir</option>
+                    <option value="ALL_SESSIONS">Tampilan: Semua Sesi</option>
+                  </select>
+                </div>
+                <div id="senseiClassChartContainer" class="min-h-[190px] flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-2.5 overflow-x-auto"></div>
+                <div id="senseiClassSessionSummary"></div>
+              </div>
             </div>
-            <div id="senseiClassSessionSummary"></div>
-            <div class="pt-2.5 border-t border-slate-200 space-y-2">
+
+            <div class="p-4 rounded-2xl bg-white border border-emerald-200 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div class="text-xs font-extrabold text-slate-900">👥 Grafik Skor Semua Siswa di Kelas</div>
-                  <p class="text-[10px] text-slate-500">Otomatis ikut terunduh saat mengekspor PNG / PDF grafik kelas.</p>
-                </div>
+                <h4 class="text-xs font-extrabold text-emerald-950">👥 Grafik Perbandingan Semua Siswa di Kelas</h4>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <select id="senseiAllStudentsCalcSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-indigo-300 bg-white px-2 py-1 text-[11px] font-extrabold text-indigo-950 cursor-pointer" title="Pilih cara hitung skor siswa pada grafik ini">
+                  <select id="senseiAllStudentsCalcSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-[11px] font-bold">
                     <option value="AVG">Rata-Rata Periode</option>
                     <option value="LATEST">Ujian Terakhir</option>
                   </select>
-                  <select id="senseiAllStudentsSortSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-extrabold text-slate-800 cursor-pointer">
+                  <select id="senseiAllStudentsSortSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-[11px] font-bold">
                     <option value="SCORE_DESC">Urut: Poin Tertinggi</option>
                     <option value="SCORE_ASC">Urut: Poin Terendah</option>
                     <option value="ABSEN_ASC">Urut: No. Absen</option>
                   </select>
-                  <select id="senseiAllStudentsSessionSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-indigo-300 bg-indigo-50/70 px-2 py-1 text-[11px] font-extrabold text-indigo-950 cursor-pointer">
+                  <select id="senseiAllStudentsSessionSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-[11px] font-bold">
                     <option value="FOLLOW">Ikuti Grafik Kelas</option>
                     <option value="FINAL">Skor Akhir</option>
                   </select>
-                  <button id="toggleSenseiAllStudentsChartBtn" type="button" onclick="toggleAllStudentsChart('SENSEI')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold cursor-pointer">
+                  <button id="toggleSenseiAllStudentsChartBtn" type="button" onclick="toggleAllStudentsChart('SENSEI')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-extrabold cursor-pointer">
                     🙈 Sembunyikan
                   </button>
                 </div>
               </div>
               <div id="senseiClassAllStudentsChartWrap">
-                <div id="senseiClassAllStudentsChartContainer" class="min-h-[180px] flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-3"></div>
+                <div id="senseiClassAllStudentsChartContainer" class="min-h-[165px] flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-2.5"></div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-rose-50/40 border border-rose-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-sm font-extrabold text-rose-950">❌ Rekap Analisis Soal Salah Siswa (Per Sesi & Nomor Soal)</h4>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="wrongAnalysisSectionFilter" onchange="renderWrongAnalysisList()" class="rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-extrabold text-rose-950 cursor-pointer">
+                    <option value="ALL">Semua Sesi</option>
+                  </select>
+                  <span id="wrongAnalysisCountBadge" class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold">0 Nomor Salah</span>
+                  <button type="button" onclick="createRemedialPacketFromWrongQuestions()" class="px-3 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer" title="Buat kode paket soal otomatis dari soal yang paling banyak salah di kelas">
+                    ⚡ Buat Paket Remidial
+                  </button>
+                  <button id="toggleWrongAnalysisBtn" type="button" onclick="toggleWrongAnalysisVisibility()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-extrabold cursor-pointer">
+                    🙈 Sembunyikan
+                  </button>
+                </div>
+              </div>
+              <div id="senseiWrongAnalysisContainer" class="space-y-3"></div>
+            </div>
+
+            <!-- Tabel Rekap Nilai Lengkap Siswa -->
+            <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">📋 Tabel Rekap Nilai Siswa</h4>
+                  <p id="recapTableRosterHint" class="text-[11px] text-slate-500">Pilih salah satu Kelas pada filter di atas untuk melihat seluruh siswa di kelas tersebut (termasuk yang belum ujian &amp; tanda ujian ganda).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                  <select id="recapSortOrderSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold cursor-pointer">
+                    <option value="DATE_DESC">Urut: Tanggal Terbaru</option>
+                    <option value="DATE_ASC">Urut: Tanggal Terlama</option>
+                    <option value="SCORE_DESC">Urut: Skor Tertinggi</option>
+                    <option value="SCORE_ASC">Urut: Skor Terendah</option>
+                    <option value="ABSEN_ASC">Urut: No. Absen</option>
+                  </select>
+                  <button id="recapNeedAttentionBtn" type="button" onclick="toggleRecapNeedAttentionFilter()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-extrabold cursor-pointer">
+                    🚨 Perlu Pendampingan
+                  </button>
+                  <button type="button" onclick="autoFillAllEmptySenseiComments()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold cursor-pointer">
+                    ✨ Isi Komentar Otomatis
+                  </button>
+                  <button type="button" onclick="clearAllSenseiComments()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer" title="Hapus semua komentar evaluasi">
+                    🧹 Hapus Komentar
+                  </button>
+                  <button type="button" onclick="printClassProgressReportPdf()" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer">
+                    📄 Rapor Kelas PDF
+                  </button>
+                  <button type="button" onclick="exportRecapToCsv()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
+                    ⬇️ Ekspor CSV
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead id="senseiRecapTableHead"></thead>
+                  <tbody id="senseiRecapTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-5 shadow-xs border border-rose-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-rose-950">❌ Rekap Analisis Soal Salah Siswa (Per Sesi & Nomor Soal)</h3>
-              <p class="text-[11px] text-slate-500">Siswa yang salah pada nomor yang sama otomatis digabung. Klik baris soal untuk membuka pembahasan di kelas.</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span id="wrongAnalysisCountBadge" class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold">0 Nomor Salah</span>
-              <button type="button" onclick="createRemedialPacketFromWrongQuestions()" class="px-3 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer" title="Buat kode paket soal otomatis dari soal yang paling banyak salah di kelas">
-                ⚡ Buat Paket Remidial
-              </button>
-              <button id="toggleWrongAnalysisBtn" type="button" onclick="toggleWrongAnalysisVisibility()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-extrabold cursor-pointer">
-                🙈 Sembunyikan
-              </button>
-            </div>
-          </div>
-          <div id="senseiWrongAnalysisContainer" class="space-y-3"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900">📑 Tabel Rekap Nilai Peserta (Lengkap Skor per Sesi)</h3>
-              <p id="recapTableRosterHint" class="text-[11px] text-slate-500">Pilih salah satu Kelas pada filter di atas untuk melihat seluruh siswa di kelas tersebut (termasuk yang belum ujian & tanda ujian ganda).</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="printClassProgressReportPdf()" class="px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer" title="Cetak Rapor Perkembangan Seluruh Siswa di Kelas (PDF)">
-                📄 Rapor Kelas (PDF)
-              </button>
-              <button id="recapNeedAttentionBtn" type="button" onclick="toggleRecapNeedAttentionFilter()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-extrabold cursor-pointer" title="Tampilkan hanya siswa yang tidak lulus atau skornya turun">
-                🚨 Perlu Pendampingan
-              </button>
-              <button type="button" onclick="autoFillAllEmptySenseiComments()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold cursor-pointer" title="Isi otomatis komentar evaluasi untuk seluruh siswa yang masih kosong">
-                ✨ Isi Komentar Semua Siswa
-              </button>
-              <button type="button" onclick="clearAllSenseiComments()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-extrabold cursor-pointer" title="Hapus semua komentar evaluasi Sensei agar data tetap ringan">
-                🗑️ Hapus Komentar Semua
-              </button>
-              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-xl text-xs">
-                <label for="recapSortOrderSelect" class="font-bold text-slate-600">Urutkan:</label>
-                <select id="recapSortOrderSelect" onchange="renderSenseiRecapAndCharts()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer">
-                  <option value="DATE_DESC">Tanggal (Terbaru → Terlama)</option>
-                  <option value="DATE_ASC">Tanggal (Terlama → Terbaru)</option>
-                  <option value="ABSEN_ASC">Absen / Nama (A → Z)</option>
-                  <option value="SCORE_DESC">Skor (Tertinggi → Terendah)</option>
-                  <option value="SCORE_ASC">Skor (Terendah → Tertinggi)</option>
-                </select>
-              </div>
-              <button type="button" onclick="exportRecapToCsv()" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
-                ⬇️ Ekspor Rekap CSV
-              </button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead id="senseiRecapTableHead">
-                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                  <th class="py-2.5 px-3">Waktu & Durasi</th>
-                  <th class="py-2.5 px-3">Absen / NIS / Nama</th>
-                  <th class="py-2.5 px-3">Kelas</th>
-                  <th class="py-2.5 px-3">Jalur / Kode</th>
-                  <th class="py-2.5 px-3">Rincian Skor per Sesi</th>
-                  <th class="py-2.5 px-3">Skor Akhir</th>
-                  <th class="py-2.5 px-3">Status</th>
-                  <th class="py-2.5 px-3 text-right">Aksi Sensei</th>
-                </tr>
-              </thead>
-              <tbody id="senseiRecapTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
         </div>
       </div>
     </section>
@@ -2835,7 +2779,7 @@
     let isQuestionPromptFuriganaEnabled = true;
     let bankQuestionRenderLimit = 40;
     let isBankQuestionListVisible = false;
-    let isTab4RecapVisible = false;
+    let isTab4RecapVisible = true;
     let activeExam = null;
     let examTimerInterval = null;
     let cheatFreezeInterval = null;
@@ -5891,6 +5835,13 @@
         ? `<div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 jp-font"><strong class="font-sans">🎧 Naskah Audio:</strong><div class="mt-1 whitespace-pre-line">${renderRubyForDisplay(d.audioTts)}</div></div>`
         : '';
 
+      const audioPlayerHtml = d.audioUrl && String(d.audioUrl).trim()
+        ? `<div class="p-2.5 rounded-xl bg-sky-50 border border-sky-300 space-y-1.5">
+            <div class="text-[10px] font-extrabold text-sky-900">🔊 Audio Choukai:</div>
+            <audio controls preload="none" src="${escapeHtml(normalizeMediaUrlForDisplay(d.audioUrl, 'AUDIO'))}" class="w-full h-9"></audio>
+          </div>`
+        : '';
+
       const imgHtml = d.imageUrl && String(d.imageUrl).trim()
         ? `<div class="my-1.5"><img src="${escapeHtml(normalizeMediaUrlForDisplay(d.imageUrl, 'IMAGE'))}" data-original-url="${escapeHtml(d.imageUrl)}" onerror="handleDriveImageError(this)" referrerpolicy="no-referrer" alt="Gambar Soal" class="max-h-48 rounded-xl border border-slate-200 object-contain bg-white" /></div>`
         : '';
@@ -5991,6 +5942,7 @@
             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeCls}">${badgeText}</span>
           </div>
           ${passageHtml}
+          ${audioPlayerHtml}
           ${audioScriptHtml}
           <div class="jp-font text-sm font-bold text-slate-900 leading-relaxed">${renderRubyForDisplay(d.prompt || '')}</div>
           ${imgHtml}
@@ -8555,6 +8507,7 @@
     }
 
     let cachedWrongAnalysisItems = [];
+    let filteredWrongAnalysisItems = [];
     function renderWrongQuestionsAnalysis(resultsList) {
       const map = new Map();
       (resultsList || []).forEach(r => {
@@ -8593,17 +8546,47 @@
         return (Number(a.detail.qNum) || 0) - (Number(b.detail.qNum) || 0);
       });
 
+      // Isi opsi dropdown Filter Sesi berdasarkan sesi yang muncul pada soal salah
+      const secSel = document.getElementById('wrongAnalysisSectionFilter');
+      if (secSel) {
+        const prevVal = secSel.value || 'ALL';
+        const secMap = new Map();
+        cachedWrongAnalysisItems.forEach(item => {
+          const secId = normalizeSectionId(item.detail.section || '');
+          const secLbl = item.detail.sectionLabel || item.detail.section || secId;
+          if (secId && !secMap.has(secId)) {
+            secMap.set(secId, secLbl);
+          }
+        });
+        let opts = `<option value="ALL">Semua Sesi (${cachedWrongAnalysisItems.length})</option>`;
+        secMap.forEach((lbl, id) => {
+          const cnt = cachedWrongAnalysisItems.filter(it => normalizeSectionId(it.detail.section || '') === id).length;
+          opts += `<option value="${escapeHtml(id)}">${escapeHtml(lbl)} (${cnt})</option>`;
+        });
+        secSel.innerHTML = opts;
+        secSel.value = (prevVal === 'ALL' || secMap.has(prevVal)) ? prevVal : 'ALL';
+      }
+
+      renderWrongAnalysisList();
+    }
+
+    function renderWrongAnalysisList() {
+      const selectedSec = document.getElementById('wrongAnalysisSectionFilter')?.value || 'ALL';
+      filteredWrongAnalysisItems = selectedSec === 'ALL'
+        ? cachedWrongAnalysisItems
+        : cachedWrongAnalysisItems.filter(item => normalizeSectionId(item.detail.section || '') === selectedSec);
+
       const badge = document.getElementById('wrongAnalysisCountBadge');
-      if (badge) badge.textContent = `${cachedWrongAnalysisItems.length} Nomor Salah`;
+      if (badge) badge.textContent = `${filteredWrongAnalysisItems.length} Nomor Salah`;
 
       const container = document.getElementById('senseiWrongAnalysisContainer');
       if (!container) return;
-      if (cachedWrongAnalysisItems.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">Tidak ada data soal salah pada filter ini.</div>`;
+      if (filteredWrongAnalysisItems.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">Tidak ada data soal salah pada filter sesi ini.</div>`;
         return;
       }
 
-      container.innerHTML = cachedWrongAnalysisItems.map((item, idx) => {
+      container.innerHTML = filteredWrongAnalysisItems.map((item, idx) => {
         const groupedBadgesHtml = Array.from(item.choiceGroups.entries()).map(([choiceLbl, names]) => `
           <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-[11px]">
             <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-extrabold jp-font">✕ ${renderRubyForDisplay(choiceLbl)}</span>
@@ -8629,7 +8612,7 @@
     }
 
     function openWrongDetailModal(idx) {
-      const item = cachedWrongAnalysisItems[idx];
+      const item = filteredWrongAnalysisItems[idx];
       if (!item) return;
       const modal = document.getElementById('senseiWrongDetailModal');
       const title = document.getElementById('wrongModalTitle');
