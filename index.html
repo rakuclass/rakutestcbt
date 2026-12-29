@@ -3100,7 +3100,18 @@
 
     function getClassEvaluationTargets(className) {
       const cls = normalizeClassName(className);
-      const custom = (cls && appRules.classTargetsByClass && appRules.classTargetsByClass[cls]) || null;
+      let custom = null;
+      if (cls && appRules.classTargetsByClass && typeof appRules.classTargetsByClass === 'object') {
+        if (appRules.classTargetsByClass[cls]) {
+          custom = appRules.classTargetsByClass[cls];
+        } else {
+          const lowerCls = cls.toLowerCase();
+          const matchedKey = Object.keys(appRules.classTargetsByClass).find(
+            k => normalizeClassName(k).toLowerCase() === lowerCls
+          );
+          if (matchedKey) custom = appRules.classTargetsByClass[matchedKey];
+        }
+      }
       return {
         targetScore: Number(custom?.targetScore) || Number(appRules.classTargetAvgJft) || 200,
         targetPassRate: Number(custom?.targetPassRate) || Number(appRules.classTargetPassRate) || 80
