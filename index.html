@@ -4503,7 +4503,11 @@
       }
 
       if (pool.length === 0) {
-        return showAppToast(`Belum ada butir soal pada paket "${rawCode}" (${getPathDisplayName(path)} - ${volume}).`, 'ERROR');
+        const pathOnlyCount = questionBank.filter(q => normalizeExamPath(q.path) === targetPath).length;
+        return showAppToast(
+          `Belum ada butir soal pada paket "${rawCode}" (${getPathDisplayName(path)} - ${volume}). [Total di HP: ${questionBank.length} soal | Jalur ${targetPath}: ${pathOnlyCount} soal]`,
+          'ERROR'
+        );
       }
 
       const maxQ = Number(pkt.maxQuestions) || 0;
