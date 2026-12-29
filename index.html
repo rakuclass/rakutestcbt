@@ -4477,24 +4477,29 @@
       const jlptTargetSection = (path === 'JLPT' && jlptMode === 'PARTIAL') ? String(pkt.jlptSection || 'jlpt_moji_goi') : '';
       const jlptGroupCode = (path === 'JLPT' && jlptMode === 'PARTIAL') ? String(pkt.jlptGroupCode || '').trim().toUpperCase() : '';
       const jlptBreakMin = path === 'JLPT' ? Math.max(0, Number(pkt.jlptBreakMin ?? 5)) : 0;
+      const normalizeVolKey = (v) => String(v || 'Vol. 1').trim().toLowerCase().replace(/[\s._-]+/g, '');
+      const targetPath = normalizeExamPath(path);
+      const pktVolKeys = Array.isArray(pkt.volumes) && pkt.volumes.length > 0
+        ? pkt.volumes.map(normalizeVolKey)
+        : String(volume).split(/\s*\+\s*/).map(normalizeVolKey).filter(Boolean);
 
       let pool = questionBank.filter(q => {
-        if (q.path !== path) return false;
-        const pktVols = Array.isArray(pkt.volumes) && pkt.volumes.length > 0
-          ? pkt.volumes.map(String)
-          : String(volume).split(/\s*\+\s*/).map(v => v.trim()).filter(Boolean);
-        if (!pktVols.includes(String(q.volume || 'Vol. 1'))) return false;
-        if (path === 'JLPT' && level && q.level && q.level !== level) return false;
-        if (path === 'JLPT' && jlptMode === 'PARTIAL' && jlptTargetSection && normalizeSectionId(q.section) !== jlptTargetSection) return false;
+        if (normalizeExamPath(q.path) !== targetPath) return false;
+        if (!pktVolKeys.includes(normalizeVolKey(q.volume))) return false;
+        if (targetPath === 'JLPT' && level && q.level && String(q.level).toUpperCase() !== String(level).toUpperCase()) return false;
+        if (targetPath === 'JLPT' && jlptMode === 'PARTIAL' && jlptTargetSection && normalizeSectionId(q.section) !== jlptTargetSection) return false;
         return true;
       });
 
       if (pool.length === 0 && canSyncToServer()) {
         await pullAllFromServer(false);
-        const pktVols = Array.isArray(pkt.volumes) && pkt.volumes.length > 0
-          ? pkt.volumes.map(String)
-          : String(volume).split(/\s*\+\s*/).map(v => v.trim()).filter(Boolean);
-        pool = questionBank.filter(q => q.path === path && pktVols.includes(String(q.volume || 'Vol. 1')));
+        pool = questionBank.filter(q => {
+          if (normalizeExamPath(q.path) !== targetPath) return false;
+          if (!pktVolKeys.includes(normalizeVolKey(q.volume))) return false;
+          if (targetPath === 'JLPT' && level && q.level && String(q.level).toUpperCase() !== String(level).toUpperCase()) return false;
+          if (targetPath === 'JLPT' && jlptMode === 'PARTIAL' && jlptTargetSection && normalizeSectionId(q.section) !== jlptTargetSection) return false;
+          return true;
+        });
       }
 
       if (pool.length === 0) {
