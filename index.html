@@ -2306,24 +2306,54 @@
               <div id="senseiStudentChartCard" class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h4 class="text-xs font-extrabold text-slate-900">📈 Grafik Perkembangan Individu / Filter</h4>
-                  <select id="senseiStudentChartModeSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-bold">
-                    <option value="FINAL">Tampilan: Skor Akhir</option>
-                    <option value="ALL_SESSIONS">Tampilan: Semua Sesi</option>
-                  </select>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <select id="senseiStudentChartModeSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-bold">
+                      <option value="FINAL">Tampilan: Skor Akhir</option>
+                      <option value="ALL_SESSIONS">Tampilan: Semua Sesi</option>
+                    </select>
+                    <button type="button" onclick="exportChartAsImageOrPdf('senseiStudentChartCard', 'Grafik_Perkembangan_Siswa', 'PDF')" title="Cetak / Simpan Grafik ke PDF" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-200 text-[10px] font-extrabold cursor-pointer">
+                      📄 PDF
+                    </button>
+                    <button type="button" onclick="toggleChartFullScreen('senseiStudentChartCard', this)" title="Tampilan Full Screen (Proyektor)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-800 text-slate-800 hover:text-white border border-slate-300 text-[10px] font-extrabold cursor-pointer">
+                      ⛶ Full
+                    </button>
+                    <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden text-[10px] font-extrabold">
+                      <button type="button" onclick="adjustChartZoom('senseiStudentChartContainer', -0.2)" class="px-1.5 py-1 hover:bg-slate-100 text-slate-700 cursor-pointer" title="Perkecil Grafik">🔍−</button>
+                      <button type="button" onclick="resetChartZoom('senseiStudentChartContainer')" id="zoomLabel_senseiStudentChartContainer" class="px-1.5 py-1 hover:bg-slate-100 text-slate-800 font-mono border-x border-slate-200 cursor-pointer" title="Reset Zoom 100%">100%</button>
+                      <button type="button" onclick="adjustChartZoom('senseiStudentChartContainer', 0.2)" class="px-1.5 py-1 hover:bg-slate-100 text-slate-700 cursor-pointer" title="Perbesar Grafik">🔍+</button>
+                    </div>
+                  </div>
                 </div>
-                <div id="senseiStudentChartContainer" class="min-h-[190px] flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-2.5 overflow-x-auto"></div>
+                <div class="w-full overflow-x-auto overflow-y-auto max-h-[340px] bg-slate-50 rounded-xl border border-slate-200 p-2.5">
+                  <div id="senseiStudentChartContainer" class="min-h-[190px] flex items-center justify-center origin-top-left transition-all duration-200"></div>
+                </div>
                 <div id="senseiStudentSessionSummary"></div>
               </div>
 
               <div id="senseiClassChartCard" class="p-4 rounded-2xl bg-white border border-emerald-200 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h4 class="text-xs font-extrabold text-emerald-950">🏫 Grafik Rata-Rata Kelas</h4>
-                  <select id="senseiClassChartModeSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-emerald-300 bg-emerald-50/70 px-2 py-1 text-[11px] font-bold text-emerald-950">
-                    <option value="FINAL">Tampilan: Skor Akhir</option>
-                    <option value="ALL_SESSIONS">Tampilan: Semua Sesi</option>
-                  </select>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <select id="senseiClassChartModeSelect" onchange="renderSenseiRecapAndCharts()" class="rounded-lg border border-emerald-300 bg-emerald-50/70 px-2 py-1 text-[11px] font-bold text-emerald-950">
+                      <option value="FINAL">Tampilan: Skor Akhir</option>
+                      <option value="ALL_SESSIONS">Tampilan: Semua Sesi</option>
+                    </select>
+                    <button type="button" onclick="exportChartAsImageOrPdf('senseiClassChartCard', 'Grafik_RataRata_Kelas_Sensei', 'PDF')" title="Cetak / Simpan Grafik ke PDF" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-200 text-[10px] font-extrabold cursor-pointer">
+                      📄 PDF
+                    </button>
+                    <button type="button" onclick="toggleChartFullScreen('senseiClassChartCard', this)" title="Tampilan Full Screen (Proyektor)" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-700 text-emerald-900 hover:text-white border border-emerald-300 text-[10px] font-extrabold cursor-pointer">
+                      ⛶ Full
+                    </button>
+                    <div class="inline-flex items-center rounded-lg border border-emerald-300 bg-white overflow-hidden text-[10px] font-extrabold">
+                      <button type="button" onclick="adjustChartZoom('senseiClassChartContainer', -0.2)" class="px-1.5 py-1 hover:bg-emerald-50 text-emerald-900 cursor-pointer" title="Perkecil Grafik">🔍−</button>
+                      <button type="button" onclick="resetChartZoom('senseiClassChartContainer')" id="zoomLabel_senseiClassChartContainer" class="px-1.5 py-1 hover:bg-emerald-50 text-emerald-950 font-mono border-x border-emerald-200 cursor-pointer" title="Reset Zoom 100%">100%</button>
+                      <button type="button" onclick="adjustChartZoom('senseiClassChartContainer', 0.2)" class="px-1.5 py-1 hover:bg-emerald-50 text-emerald-900 cursor-pointer" title="Perbesar Grafik">🔍+</button>
+                    </div>
+                  </div>
                 </div>
-                <div id="senseiClassChartContainer" class="min-h-[190px] flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-2.5 overflow-x-auto"></div>
+                <div class="w-full overflow-x-auto overflow-y-auto max-h-[340px] bg-slate-50 rounded-xl border border-slate-200 p-2.5">
+                  <div id="senseiClassChartContainer" class="min-h-[190px] flex items-center justify-center origin-top-left transition-all duration-200"></div>
+                </div>
                 <div id="senseiClassSessionSummary"></div>
               </div>
             </div>
